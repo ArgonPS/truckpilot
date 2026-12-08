@@ -28,7 +28,7 @@ Demo logins (password `DemoPass!2026`, synthetic data, local only):
 | owner2@example.com | Owner, Sample Regional Transport (Starter) |
 | admin@example.com | Super administrator |
 | support@example.com | Support agent |
-| specialist@example.com | Compliance specialist |
+| reviewer@example.com | Content reviewer (courses, templates, help articles) |
 
 Mock USDOT numbers: `1000001`–`1000004` (found, labelled TEST DATA), `1000999` (simulated outage),
 anything else (not found). Verification and reset emails print to the dev server console and to
