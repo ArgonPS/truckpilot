@@ -1,3 +1,4 @@
+import { listVisiblePlans } from "@/server/modules/catalog";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -32,7 +33,7 @@ export default async function AssessmentResultsPage({ params, searchParams }: Pa
   const a = await getAssessmentForViewer(id, { sessionKey, token: typeof sp.t === "string" ? sp.t : null, organizationIds: memberships.map((m) => m.organizationId) });
   if (!a) notFound();
   const r = a.result;
-  const plan = r.suggestedPlan ? await db.subscriptionPlan.findUnique({ where: { key: r.suggestedPlan.key } }) : null;
+  const plan = r.suggestedPlan ? (await listVisiblePlans()).find((p) => p.key === r.suggestedPlan!.key) ?? null : null;
   const companyName = r.company.find((c) => c.label === "Company name")?.value ?? "your company";
   const linkedToMyOrg = Boolean(a.organizationId && memberships.some((m) => m.organizationId === a.organizationId));
 
@@ -117,19 +118,6 @@ export default async function AssessmentResultsPage({ params, searchParams }: Pa
               )}
             </ResultBlock>
 
-            {r.services.length > 0 && (
-              <ResultBlock icon={<SparklesIcon />} title="Services you were interested in">
-                <ul className="grid gap-2 text-sm">
-                  {r.services.map((s) => (
-                    <li key={s.slug} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-3">
-                      <Link href={`/services#${s.slug}`} className="font-medium underline underline-offset-2">{s.name}</Link>
-                      {s.availability === "AVAILABLE" ? <span>{formatCents(s.priceCents)} private service fee</span> : <Badge variant="outline">Coming soon</Badge>}
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-2 text-xs text-muted-foreground">Service fees are private fees charged by TruckPilot and are separate from any government fees. Many registrations can be completed directly with the agency, often at no cost.</p>
-              </ResultBlock>
-            )}
 
             <p className="rounded-lg border bg-muted/40 p-4 text-xs text-muted-foreground" data-testid="assessment-disclaimer">{r.disclaimer}</p>
           </div>

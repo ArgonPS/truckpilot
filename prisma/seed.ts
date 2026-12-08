@@ -14,6 +14,8 @@ import { CATEGORIES, CANDIDATE_RULES } from "./seed-data/rules";
 import { DEFAULT_ASSESSMENT_TOPICS } from "./seed-data/assessment-topics";
 import { DEFAULT_EMAIL_TEMPLATES } from "../src/server/notifications/default-templates";
 import { COURSES } from "./seed-data/courses";
+import { ACADEMY_COURSES } from "./seed-data/academy";
+import { FEATURE_CATALOG } from "../src/config/features";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 const DEMO_PASSWORD = "DemoPass!2026";
@@ -38,105 +40,40 @@ async function seedRbac() {
 }
 
 async function seedPlans() {
+  // Self-service tiers. Prices, limits and features are defaults only: they are edited in Admin → Plans.
+  // featureBullets is legacy; pricing pages generate the list from entitlements (src/config/features.ts).
+  const starter = ["feature.dashboard", "feature.checklist", "feature.reminders", "feature.fleet", "feature.documents", "feature.academy", "feature.templates", "feature.ai_support", "support.email"];
   const plans = [
     {
       key: "starter", name: "Starter", tagline: "For owner-operators getting organized", monthlyPriceCents: 2900, annualPriceCents: 29000, sortOrder: 1,
       extraVehicleCents: 900, extraDriverCents: 500, isPurchasable: true, highlight: false,
-      featureBullets: ["Personalized compliance dashboard", "DOT company monitoring", "Automated renewal reminders", "Digital document storage", "Driver and vehicle management", "Compliance education academy", "Basic compliance checklist", "Email support"],
-      entitlements: ["feature.dashboard", "feature.dot_monitoring", "feature.reminders", "feature.documents", "feature.fleet", "feature.academy", "feature.checklist", "support.email"],
+      entitlements: starter,
     },
     {
       key: "professional", name: "Professional", tagline: "For growing fleets that want audit-ready records", monthlyPriceCents: 7900, annualPriceCents: 79000, sortOrder: 2,
       extraVehicleCents: 900, extraDriverCents: 500, isPurchasable: true, highlight: true,
-      featureBullets: ["Everything in Starter", "Advanced compliance monitoring", "Driver qualification file management", "Audit preparation tools", "Monthly compliance reports", "Document expiration detection", "Advanced document templates", "Compliance review requests", "Priority support"],
-      entitlements: ["feature.dashboard", "feature.dot_monitoring", "feature.reminders", "feature.documents", "feature.fleet", "feature.academy", "feature.checklist", "feature.dq_files", "feature.audit_center", "feature.monthly_reports", "feature.expiration_detection", "feature.templates_advanced", "feature.review_requests", "support.priority"],
-    },
-    {
-      key: "managed", name: "Managed", tagline: "A compliance specialist in your corner", monthlyPriceCents: 14900, annualPriceCents: 149000, sortOrder: 3,
-      extraVehicleCents: 900, extraDriverCents: 500,
-      // Not purchasable until specialists and authorized partners are in place (spec §4, §28).
-      isPurchasable: false, highlight: false,
-      featureBullets: ["Everything in Professional", "Assigned compliance specialist", "Manual document reviews", "Filing assistance", "Personalized compliance recommendations", "Mock safety audit preparation", "Priority phone and email support", "Access to relevant partner services"],
-      entitlements: ["feature.dashboard", "feature.dot_monitoring", "feature.reminders", "feature.documents", "feature.fleet", "feature.academy", "feature.checklist", "feature.dq_files", "feature.audit_center", "feature.monthly_reports", "feature.expiration_detection", "feature.templates_advanced", "feature.review_requests", "feature.specialist", "feature.manual_reviews", "feature.filing_assistance", "feature.mock_audit", "support.phone"],
+      entitlements: [...starter, "feature.dq_files", "feature.audit_center", "feature.ai_documents", "support.priority"],
     },
   ];
+  const catalog = new Set(FEATURE_CATALOG.map((f) => f.key));
   for (const { entitlements, ...p } of plans) {
-    const plan = await db.subscriptionPlan.upsert({ where: { key: p.key }, update: {}, create: { ...p, includedVehicles: 1, includedDrivers: 1 } });
+    const plan = await db.subscriptionPlan.upsert({ where: { key: p.key }, update: { featureBullets: [] }, create: { ...p, includedVehicles: 1, includedDrivers: 1 } });
+    // Drop keys for features that were advertised earlier but never built (e.g. "DOT monitoring").
+    await db.planEntitlement.deleteMany({ where: { planId: plan.id, key: { startsWith: "feature.", notIn: [...catalog] } } });
     for (const key of entitlements) {
       await db.planEntitlement.upsert({ where: { planId_key: { planId: plan.id, key } }, update: {}, create: { planId: plan.id, key } });
     }
   }
+  // The Managed plan (assigned specialists) is discontinued: TruckPilot Pro is fully self-service.
+  const managed = await db.subscriptionPlan.findUnique({ where: { key: "managed" }, include: { _count: { select: { subscriptions: true } } } });
+  if (managed && managed._count.subscriptions === 0) await db.subscriptionPlan.delete({ where: { id: managed.id } });
+  else if (managed) await db.subscriptionPlan.update({ where: { id: managed.id }, data: { isPurchasable: false, isVisible: false } });
 }
 
 async function seedServices() {
-  const common = { availability: "COMING_SOON" as const };
-  const services: Prisma.ServiceCreateInput[] = [
-    {
-      slug: "new-carrier-onboarding", name: "New carrier compliance onboarding", priceCents: 29900, sortOrder: 1, isRegulated: false,
-      summary: "A guided setup of your compliance records, checklist and reminders for a newly registered carrier.",
-      description: "We review the information you provide, help you organize the records a new carrier typically needs, and set up your TruckPilot checklist and reminders. This is an organizational service; we do not file with any agency on your behalf as part of this package.",
-      requiredDocuments: ["USDOT registration confirmation", "Insurance certificate", "Driver licenses"], deliverables: ["Configured compliance checklist", "Document organization review", "Onboarding call summary"],
-      processingEstimate: "Typically 5–7 business days after all information is received", refundTerms: "Full refund if cancelled before work begins. Partial refunds after work begins are at our discretion based on work completed.",
-    },
-    {
-      slug: "mcs-150-update-assistance", name: "MCS-150 update assistance", priceCents: 5900, sortOrder: 2, isRegulated: true,
-      summary: "Help preparing your biennial or change-of-information MCS-150 update.",
-      description: "We help you gather and check the information needed for your MCS-150 update. Our fee is for preparation assistance only.",
-      governmentFeeNote: "FMCSA does not currently charge a fee for MCS-150 updates. Our fee is a private service fee.",
-      freeOfficialAlternative: "You can update your MCS-150 directly with FMCSA online at no cost.",
-      requiredDocuments: ["Current mileage and fleet counts", "USDOT PIN or Login.gov access"], deliverables: ["Prepared update information", "Confirmation guidance"],
-      processingEstimate: "Typically 2–3 business days", refundTerms: "Full refund if cancelled before preparation begins.",
-    },
-    {
-      slug: "ucr-registration-assistance", name: "UCR registration assistance", priceCents: 5900, sortOrder: 3, isRegulated: true,
-      summary: "Help determining your UCR fee bracket and completing annual registration.",
-      description: "We help you prepare your Unified Carrier Registration. Official UCR fees are set by the UCR Board, are separate from our fee, and are paid at cost.",
-      governmentFeeNote: "Official UCR fees vary by fleet size and are paid separately, at cost, in addition to our service fee.",
-      freeOfficialAlternative: "You can register directly through the official UCR system and pay only the official fee.",
-      requiredDocuments: ["Fleet size (power units)", "USDOT number"], deliverables: ["Fee bracket confirmation", "Registration guidance"],
-      processingEstimate: "Typically 1–3 business days", refundTerms: "Service fee refundable before preparation begins. Official fees follow the UCR program's policies.",
-    },
-    {
-      slug: "safety-audit-preparation", name: "Safety audit preparation", priceCents: 29900, sortOrder: 4, isRegulated: false,
-      summary: "A structured review of the records typically requested in a new entrant safety audit.",
-      description: "We walk through your driver, vehicle, hours-of-service, drug and alcohol, and insurance records against an audit-readiness checklist and point out gaps. We cannot guarantee the outcome of any official audit.",
-      requiredDocuments: ["Driver qualification files", "Maintenance records", "Hours-of-service records", "Drug and alcohol program records"], deliverables: ["Readiness checklist results", "List of potential gaps", "Preparation call"],
-      processingEstimate: "Typically 5–10 business days", refundTerms: "Full refund if cancelled before the review begins.",
-    },
-    {
-      slug: "dq-file-setup", name: "Driver qualification file setup", priceCents: 14900, sortOrder: 5, isRegulated: false,
-      summary: "Organize a driver qualification file per driver with a checklist and expiration tracking.",
-      description: "We help you organize each driver's qualification file in TruckPilot and set up expiration reminders.",
-      requiredDocuments: ["Driver application", "License copy", "Medical certificate", "MVR"], deliverables: ["Organized DQ file per driver", "Expiration reminders configured"],
-      processingEstimate: "Typically 3–5 business days per driver", refundTerms: "Full refund if cancelled before setup begins.",
-    },
-    {
-      slug: "ifta-filing-assistance", name: "IFTA filing assistance", priceCents: 7900, sortOrder: 6, isRegulated: true,
-      summary: "Help preparing your quarterly IFTA return from your mileage and fuel records.",
-      description: "We help you prepare quarterly IFTA return information. Any taxes due are paid to your base jurisdiction and are separate from our fee.",
-      governmentFeeNote: "Fuel taxes owed are paid to your base jurisdiction and are not included in our fee.",
-      freeOfficialAlternative: "You can file IFTA returns directly with your base jurisdiction.",
-      requiredDocuments: ["Miles by jurisdiction", "Fuel receipts"], deliverables: ["Prepared return worksheet"],
-      processingEstimate: "Typically 3–5 business days", refundTerms: "Full refund if cancelled before preparation begins.",
-    },
-    {
-      slug: "compliance-review", name: "Comprehensive compliance review", priceCents: 19900, sortOrder: 7, isRegulated: false,
-      summary: "A specialist review of your records with a written list of recommendations.",
-      description: "A qualified reviewer looks over the records you share and provides recommendations. This is not legal advice and does not certify compliance.",
-      requiredDocuments: ["Records you want reviewed"], deliverables: ["Written recommendations"],
-      processingEstimate: "Typically 7–10 business days", refundTerms: "Full refund if cancelled before the review begins.",
-    },
-    {
-      slug: "compliance-training-package", name: "Compliance training package", priceCents: 9900, sortOrder: 8, isRegulated: false,
-      summary: "Guided access to academy courses for your team with completion tracking.",
-      description: "Course access and completion tracking for your drivers and managers. Completion certificates are issued by TruckPilot and are not government accreditation.",
-      requiredDocuments: [], deliverables: ["Course access", "Completion certificates"],
-      processingEstimate: "Immediate access after purchase", refundTerms: "Refundable within 14 days if no course has been started.",
-    },
-  ];
-  for (const s of services) {
-    await db.service.upsert({ where: { slug: s.slug }, update: {}, create: { ...common, ...s } });
-  }
+  // TruckPilot Pro is self-service software: the human-delivered services catalogue from Phase 1
+  // (filing help, reviews, setup) is discontinued. Existing rows are kept for history but disabled.
+  await db.service.updateMany({ data: { availability: "DISABLED" } });
 }
 
 async function seedRules() {
@@ -164,9 +101,9 @@ async function seedRules() {
 async function seedContent() {
   if ((await db.faq.count()) === 0) {
     const faqs: [string, string, string][] = [
-      ["general", `Is TruckPilot a government agency?`, `No. TruckPilot is an independent private company. We are not affiliated with or endorsed by the DOT, FMCSA or any government agency. Many registrations and updates can be completed directly with the agency, often at no cost.`],
-      ["general", "Who is TruckPilot for?", "Owner-operators, new trucking companies and small to mid-sized fleets that want one place to track DOT-related obligations, documents, drivers and vehicles."],
-      ["general", "Does TruckPilot guarantee I will pass a safety audit?", "No. TruckPilot helps you organize records and track tasks. No software or service can guarantee the outcome of an official audit or inspection."],
+      ["general", `Is TruckPilot Pro a government agency?`, `No. TruckPilot Pro is an independent private company. We are not affiliated with or endorsed by the DOT, FMCSA or any government agency. Many registrations and updates can be completed directly with the agency, often at no cost.`],
+      ["general", "Who is TruckPilot Pro for?", "Owner-operators, new trucking companies and small to mid-sized fleets that want one place to track DOT-related obligations, documents, drivers and vehicles."],
+      ["general", "Does TruckPilot Pro guarantee I will pass a safety audit?", "No. TruckPilot Pro helps you organize records and track tasks. No software or service can guarantee the outcome of an official audit or inspection."],
       ["assessment", "What does the free compliance assessment include?", "A preliminary, personalized list of obligations that may apply to your operation, based on public FMCSA data and your answers. Each item shows whether it came from a public record, from you, or needs professional review."],
       ["assessment", "Where does the carrier information come from?", "From public FMCSA data sources. We show the date the information was retrieved. Missing public data is shown as unavailable, never as a violation."],
       ["billing", "Can I cancel anytime?", "Yes. You can cancel from your billing page. Your plan stays active until the end of the current billing period, and you will not be charged again."],
@@ -177,12 +114,12 @@ async function seedContent() {
   }
   const posts = [
     {
-      slug: "what-is-a-driver-qualification-file", title: "What is a driver qualification file?", authorName: "TruckPilot Editorial",
+      slug: "what-is-a-driver-qualification-file", title: "What is a driver qualification file?", authorName: "TruckPilot Pro Editorial",
       excerpt: "A plain-English overview of the records motor carriers keep for each driver, and how to stay organized.",
       body: "Sample content for development. Requires professional review before publication.\n\nMotor carriers are generally required to maintain a driver qualification (DQ) file for each driver they employ (see 49 CFR 391.51). A DQ file typically includes items such as the driver's application for employment, motor vehicle record inquiries, road test or equivalent, and medical examiner's certificate.\n\nWhich items apply to your operation depends on your circumstances. Always confirm current requirements with FMCSA or a qualified professional.",
     },
     {
-      slug: "understanding-your-usdot-number", title: "Understanding your USDOT number", authorName: "TruckPilot Editorial",
+      slug: "understanding-your-usdot-number", title: "Understanding your USDOT number", authorName: "TruckPilot Pro Editorial",
       excerpt: "What a USDOT number identifies, where its public information comes from, and how to keep it up to date.",
       body: "Sample content for development. Requires professional review before publication.\n\nA USDOT number identifies a motor carrier in FMCSA's systems. Public information associated with it can be viewed through FMCSA's SAFER system. Carriers update their registration information through the MCS-150 form, which FMCSA lets carriers file online at no cost.",
     },
@@ -200,15 +137,31 @@ async function seedContent() {
       where: { slug: p.slug }, update: {},
       create: {
         ...p, sortOrder: i, status: "DRAFT", description: "Placeholder partner for development. Replace with a contracted partner before publishing.",
-        applicationUrl: "https://example.com/apply", disclosure: "TruckPilot may receive compensation if you apply through this link. We never share your information without your permission.",
+        applicationUrl: "https://example.com/apply", disclosure: "TruckPilot Pro may receive compensation if you apply through this link. We never share your information without your permission.",
       },
     });
   }
   for (const c of COURSES) {
     await db.course.upsert({ where: { slug: c.slug }, update: {}, create: { ...c, status: "DRAFT" } });
   }
+  await seedAcademy();
   await db.systemSetting.upsert({ where: { key: "payments.live_mode_enabled" }, update: {}, create: { key: "payments.live_mode_enabled", value: false, description: "Second gate (with PAYMENTS_LIVE_MODE env) before any live charge." } });
   await db.systemSetting.upsert({ where: { key: "reminders.default_days" }, update: {}, create: { key: "reminders.default_days", value: [90, 60, 30, 14, 7, 1, 0, -1], description: "Default reminder schedule (days before due; negative = after)." } });
+}
+
+/** Starter academy content. Fills a course only while it has no modules, so admin edits are kept. */
+async function seedAcademy() {
+  for (const [i, c] of ACADEMY_COURSES.entries()) {
+    const meta = { title: c.title, summary: c.summary, level: c.level, estimatedMinutes: c.estimatedMinutes, audience: c.audience, sources: c.sources, sortOrder: i };
+    const course = await db.course.upsert({ where: { slug: c.slug }, update: {}, create: { slug: c.slug, categoryNumber: 100 + i, ...meta, status: "PUBLISHED" } });
+    if ((await db.courseModule.count({ where: { courseId: course.id } })) > 0) continue;
+    await db.course.update({ where: { id: course.id }, data: { ...meta, status: "PUBLISHED" } });
+    for (const [mi, m] of c.modules.entries()) {
+      const mod = await db.courseModule.create({ data: { courseId: course.id, title: m.title, sortOrder: mi } });
+      await db.lesson.createMany({ data: m.lessons.map((l, li) => ({ moduleId: mod.id, title: l.title, body: l.body, sortOrder: li })) });
+      if (m.quiz) await db.quiz.create({ data: { moduleId: mod.id, title: m.quiz.title, passingScore: m.quiz.passingScore, questions: m.quiz.questions } });
+    }
+  }
 }
 
 // ── Demo tenants ─────────────────────────────────────────────────────
@@ -296,10 +249,9 @@ async function seedDemo() {
   });
   await upsertUser("admin@example.com", "Avery Admin", "SUPER_ADMIN");
   await upsertUser("support@example.com", "Sky Support", "SUPPORT_AGENT");
-  const spec = await upsertUser("specialist@example.com", "Quinn Specialist", "COMPLIANCE_SPECIALIST");
-  await db.specialist.upsert({ where: { userId: spec.id }, update: {}, create: { userId: spec.id, title: "Compliance specialist (demo)", isAccepting: false } });
+  await upsertUser("reviewer@example.com", "Quinn Reviewer", "COMPLIANCE_SPECIALIST"); // content reviewer role
   if ((await db.announcement.count()) === 0) {
-    await db.announcement.create({ data: { title: "Welcome to TruckPilot", body: "This is a development environment with synthetic data. Carrier records marked TEST DATA are not real." } });
+    await db.announcement.create({ data: { title: "Welcome to TruckPilot Pro", body: "This is a development environment with synthetic data. Carrier records marked TEST DATA are not real." } });
   }
 }
 
@@ -334,7 +286,7 @@ async function main() {
   owner2@example.com       Owner, Sample Regional Transport (Starter)
   admin@example.com        Super administrator
   support@example.com      Support agent
-  specialist@example.com   Compliance specialist\n`);
+  reviewer@example.com     Content reviewer (courses, articles)\n`);
   }
 }
 

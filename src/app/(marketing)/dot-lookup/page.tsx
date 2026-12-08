@@ -15,7 +15,7 @@ export default function DotLookupPage() {
           <h2 className="text-base font-semibold text-primary">About this data</h2>
           <p>Information comes from authorized public FMCSA data sources and is shown with the date it was retrieved. Public records can lag behind recent changes.</p>
           <p>If a field is blank, the information was not available in the public record. A missing field is not a violation and does not mean anything is wrong.</p>
-          <p>You can view your official record directly on FMCSA&apos;s SAFER website at no cost. TruckPilot is an independent private company and is not affiliated with FMCSA.</p>
+          <p>You can view your official record directly on FMCSA&apos;s SAFER website at no cost. TruckPilot Pro is an independent private company and is not affiliated with FMCSA.</p>
         </div>
       </Section>
     </>

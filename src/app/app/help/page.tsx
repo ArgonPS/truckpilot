@@ -18,7 +18,7 @@ export default async function HelpPage() {
   const tickets = await listTickets(ctx);
   return (
     <>
-      <PageHeader title="Help & Support" description="Questions about using TruckPilot, your account or billing. We reply by email and here." />
+      <PageHeader title="Help & Support" description="Questions about using TruckPilot Pro, your account or billing. We reply by email and here." />
       <div className="grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <CardHeader>

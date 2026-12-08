@@ -1,8 +1,8 @@
-# TruckPilot Architecture
+# TruckPilot Pro Architecture
 
 ## 1. Shape of the system
 
-TruckPilot is a **modular monolith**: one Next.js 16 (App Router) application that serves
+TruckPilot Pro is a **modular monolith**: one Next.js 16 (App Router) application that serves
 the marketing site, the customer app, the staff/admin app and the REST/webhook endpoints,
 backed by one PostgreSQL database. Background work runs in a separate worker process built
 from the same codebase. No microservices in the MVP. Module boundaries are enforced by

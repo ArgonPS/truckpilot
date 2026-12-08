@@ -49,7 +49,7 @@ export default async function AssessmentPage({ searchParams }: PageProps<"/asses
           prefillUsdot={prefillUsdot}
           manual={manual}
           services={services}
-          settings={settings}
+          settings={{ ...settings, showServicesStep: settings.showServicesStep && services.length > 0 }}
           hasRecoveryEmail={Boolean(resumable?.recoveryConsentAt)}
         />
         <p className="mx-auto mt-8 max-w-3xl text-center text-xs text-muted-foreground">

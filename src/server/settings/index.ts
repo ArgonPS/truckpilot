@@ -93,7 +93,7 @@ export const SETTINGS = {
     label: "Questionnaire settings",
     description: "Optional steps of the free assessment questionnaire.",
     schema: z.object({ showServicesStep: z.boolean(), offerRecoveryEmail: z.boolean() }),
-    default: { showServicesStep: true, offerRecoveryEmail: true },
+    default: { showServicesStep: false, offerRecoveryEmail: true },
   },
   "assessment.plan_suggestion": {
     label: "Plan suggestion thresholds",

@@ -1,30 +1,30 @@
 /**
  * Default transactional email templates. Seeded into `email_templates` (create-only) and editable in
  * the admin console. Placeholders use {{name}}; unknown placeholders render empty.
- * Every email states that TruckPilot is an independent private company.
+ * Every email states that TruckPilot Pro is an independent private company.
  */
 export interface TemplateDef { subject: string; bodyText: string; description: string; variables: string[] }
 
-const FOOTER = "\n\n—\nTruckPilot is an independent private company. We are not affiliated with or endorsed by the U.S. Department of Transportation, FMCSA or any government agency.";
+const FOOTER = "\n\n—\nTruckPilot Pro is an independent private company. We are not affiliated with or endorsed by the U.S. Department of Transportation, FMCSA or any government agency.";
 
 export const DEFAULT_EMAIL_TEMPLATES: Record<string, TemplateDef> = {
   verify_email: {
     description: "Sent at registration (and sign-in while unverified).",
     variables: ["name", "url"],
-    subject: "Verify your email for TruckPilot",
+    subject: "Verify your email for TruckPilot Pro",
     bodyText: "Hi {{name}},\n\nPlease confirm your email address to activate your account:\n\n{{url}}\n\nThis link expires in 24 hours. If you didn't create an account, you can ignore this email." + FOOTER,
   },
   password_reset: {
     description: "Password reset link.",
     variables: ["name", "url"],
-    subject: "Reset your TruckPilot password",
+    subject: "Reset your TruckPilot Pro password",
     bodyText: "Hi {{name}},\n\nUse this link to reset your password. It expires in 30 minutes.\n\n{{url}}\n\nIf you did not request this, you can ignore this email." + FOOTER,
   },
   welcome: {
     description: "After the email address is verified.",
     variables: ["name", "dashboardUrl"],
-    subject: "Welcome to TruckPilot",
-    bodyText: "Hi {{name}},\n\nYour account is ready. Your dashboard shows your checklist, documents and upcoming dates:\n\n{{dashboardUrl}}\n\nTruckPilot helps you organize records and track tasks. It doesn't provide legal advice or guarantee audit outcomes." + FOOTER,
+    subject: "Welcome to TruckPilot Pro",
+    bodyText: "Hi {{name}},\n\nYour account is ready. Your dashboard shows your checklist, documents and upcoming dates:\n\n{{dashboardUrl}}\n\nTruckPilot Pro helps you organize records and track tasks. It doesn't provide legal advice or guarantee audit outcomes." + FOOTER,
   },
   assessment_completed: {
     description: "Assessment results link (only sent when the visitor gave their email and consent).",
@@ -35,31 +35,31 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<string, TemplateDef> = {
   onboarding_recovery: {
     description: "One reminder to finish an abandoned assessment (only with consent).",
     variables: ["resumeUrl"],
-    subject: "Pick up your TruckPilot assessment where you left off",
+    subject: "Pick up your TruckPilot Pro assessment where you left off",
     bodyText: "You started a free compliance assessment but didn't finish. Your answers are saved for 30 days:\n\n{{resumeUrl}}\n\nWe'll only send this reminder once. You asked us to send it when you started the assessment." + FOOTER,
   },
   subscription_confirmed: {
     description: "First successful subscription payment.",
     variables: ["name", "planName", "amount", "interval", "billingUrl"],
-    subject: "Your TruckPilot {{planName}} subscription is active",
+    subject: "Your TruckPilot Pro {{planName}} subscription is active",
     bodyText: "Hi {{name}},\n\nThanks for subscribing. Your {{planName}} plan is now active.\n\nYou'll be charged {{amount}} every {{interval}} until you cancel. You can cancel anytime from your billing page; your plan stays active until the end of the period you've paid for:\n\n{{billingUrl}}" + FOOTER,
   },
   payment_receipt: {
     description: "Every successful payment.",
     variables: ["name", "amount", "description", "date", "invoiceUrl"],
-    subject: "Receipt for your TruckPilot payment ({{amount}})",
+    subject: "Receipt for your TruckPilot Pro payment ({{amount}})",
     bodyText: "Hi {{name}},\n\nWe received your payment of {{amount}} on {{date}} for {{description}}.\n\nView or download your invoice: {{invoiceUrl}}" + FOOTER,
   },
   payment_failed: {
     description: "A subscription payment failed.",
     variables: ["name", "amount", "billingUrl"],
-    subject: "Action needed: your TruckPilot payment didn't go through",
+    subject: "Action needed: your TruckPilot Pro payment didn't go through",
     bodyText: "Hi {{name}},\n\nWe couldn't process your payment of {{amount}}. Our payment processor will retry automatically. To avoid an interruption, please update your payment method:\n\n{{billingUrl}}" + FOOTER,
   },
   subscription_canceled: {
     description: "Subscription ended or set to cancel.",
     variables: ["name", "planName", "endDate", "billingUrl"],
-    subject: "Your TruckPilot subscription has been canceled",
+    subject: "Your TruckPilot Pro subscription has been canceled",
     bodyText: "Hi {{name}},\n\nYour {{planName}} subscription is canceled. You keep access until {{endDate}} and won't be charged again.\n\nChanged your mind? You can resubscribe anytime: {{billingUrl}}" + FOOTER,
   },
   support_confirmation: {

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRightIcon, ExternalLinkIcon, InfoIcon } from "lucide-react";
-import { AD_LANDING_PAGES, BUILT_FEATURE_LABELS } from "@/content/ad-landing-pages";
+import { AD_LANDING_PAGES } from "@/content/ad-landing-pages";
+import { advertisedFeatures } from "@/config/features";
 import { listVisiblePlans } from "@/server/modules/catalog";
 import { CheckList, CtaBanner, FeatureGrid, Section, SectionHeading, Eyebrow } from "@/components/marketing/sections";
 import { MARKETING_ICONS } from "@/components/marketing/icons";
@@ -51,7 +52,7 @@ export default async function AdLandingPage({ params }: PageProps<"/lp/[slug]">)
       </section>
 
       <Section>
-        <SectionHeading title="What TruckPilot does" intro="Every feature below is available in the product today." />
+        <SectionHeading title="What TruckPilot Pro does" intro="Every feature below is available in the product today." />
         <FeatureGrid columns={page.features.length > 4 ? 3 : 2} features={page.features.map((f) => ({ ...f, icon: MARKETING_ICONS[f.icon] }))} />
         {page.note && <p className="mx-auto mt-8 flex max-w-3xl gap-2 rounded-xl border bg-muted p-4 text-sm text-muted-foreground" data-testid="lp-note"><InfoIcon className="mt-0.5 size-4 shrink-0" />{page.note}</p>}
       </Section>
@@ -81,7 +82,7 @@ export default async function AdLandingPage({ params }: PageProps<"/lp/[slug]">)
         ) : (
           <div className={cn("mx-auto mt-10 grid max-w-4xl gap-6", plans.length > 1 && "md:grid-cols-2")} data-testid="lp-pricing">
             {plans.map((p) => {
-              const included = p.entitlements.map((e) => BUILT_FEATURE_LABELS[e.key]).filter(Boolean) as string[];
+              const included = advertisedFeatures(p.entitlements.filter((e) => e.enabled).map((e) => e.key)).map((f) => f.label);
               return (
                 <div key={p.key} className={cn("flex flex-col rounded-2xl border bg-card p-6", p.highlight && "border-accent ring-1 ring-accent")}>
                   <div className="flex items-center justify-between gap-2"><h3 className="text-lg font-semibold text-primary">{p.name}</h3>{p.highlight && <Badge variant="accent">Most popular</Badge>}</div>

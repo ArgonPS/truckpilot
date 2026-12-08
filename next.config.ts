@@ -25,6 +25,13 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // The human-delivered services catalogue was discontinued in Phase 4 (self-service model).
+  async redirects() {
+    return [
+      { source: "/services", destination: "/features", permanent: false },
+      { source: "/services/:slug*", destination: "/features", permanent: false },
+    ];
+  },
   async headers() {
     // Document previews (same-origin PDF/image frames) are served from /api/files with SAMEORIGIN framing.
     return [

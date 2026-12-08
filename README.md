@@ -1,4 +1,4 @@
-# TruckPilot
+# TruckPilot Pro
 
 Subscription compliance platform for U.S. owner-operators and small trucking fleets:
 DOT obligations, drivers, vehicles, documents, deadlines, training and professional services.
@@ -56,4 +56,4 @@ anything else (not found). Verification and reset emails print to the dev server
 - `docs/ROADMAP.md` — phases and owner dependencies
 - `CLAUDE.md` — conventions for AI-assisted development
 
-TruckPilot is an independent private company, not affiliated with the DOT or FMCSA.
+TruckPilot Pro is an independent private company, not affiliated with the DOT or FMCSA.

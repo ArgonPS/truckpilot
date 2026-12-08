@@ -1,4 +1,5 @@
 import "server-only";
+import { listVisiblePlans } from "@/server/modules/catalog";
 import type { BillingInterval, SubscriptionStatus } from "@/generated/prisma/client";
 import { db } from "@/server/db/client";
 import { writeAuditLog } from "@/server/audit/log";
@@ -41,7 +42,7 @@ export async function planForPriceId(priceId: string) {
 }
 
 export function recurringDisclosure(planName: string, amountCents: number, interval: Interval) {
-  return `By continuing, you authorize TruckPilot to charge ${formatCents(amountCents)} USD to your payment method every ${interval} for the ${planName} plan until you cancel. You can cancel anytime from your billing page; cancellation takes effect at the end of the current billing period and you won't be charged again. Government fees are not included.`;
+  return `By continuing, you authorize TruckPilot Pro to charge ${formatCents(amountCents)} USD to your payment method every ${interval} for the ${planName} plan until you cancel. You can cancel anytime from your billing page; cancellation takes effect at the end of the current billing period and you won't be charged again. Government fees are not included.`;
 }
 
 // ── Entitlements ──────────────────────────────────────────────────────
@@ -107,7 +108,7 @@ export async function getBillingOverview(ctx: TenantContext) {
     db.subscription.findFirst({ where: { organizationId: ctx.organizationId, status: { in: ENTITLED_STATUSES } }, include: { plan: true }, orderBy: { createdAt: "desc" } }),
     db.invoice.findMany({ where: { organizationId: ctx.organizationId }, orderBy: { issuedAt: "desc" }, take: 24 }),
     db.paymentTransaction.findMany({ where: { organizationId: ctx.organizationId }, orderBy: { occurredAt: "desc" }, take: 24, include: { refunds: true } }),
-    db.subscriptionPlan.findMany({ where: { isVisible: true }, orderBy: { sortOrder: "asc" } }),
+    listVisiblePlans(),
   ]);
   return { org, subscription, invoices, transactions, plans };
 }

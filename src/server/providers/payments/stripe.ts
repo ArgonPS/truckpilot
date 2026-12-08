@@ -13,7 +13,7 @@ export class StripePaymentProvider implements PaymentProvider {
 
   constructor(secretKey: string, private readonly webhookSecret: string | undefined, client?: Stripe) {
     this.livemode = /^(sk|rk)_live_/.test(secretKey);
-    this.stripe = client ?? new Stripe(secretKey, { maxNetworkRetries: 2, timeout: 20_000, appInfo: { name: "TruckPilot" } });
+    this.stripe = client ?? new Stripe(secretKey, { maxNetworkRetries: 2, timeout: 20_000, appInfo: { name: "TruckPilot Pro" } });
   }
 
   async createSubscriptionCheckout(i: SubscriptionCheckoutInput) {

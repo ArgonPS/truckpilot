@@ -29,7 +29,7 @@ export default async function ReportsPage() {
       />
       <p className="mb-4 flex gap-2 rounded-xl border bg-card p-4 text-sm text-muted-foreground print:border-0 print:p-0">
         <InfoIcon className="mt-0.5 size-4 shrink-0" />
-        This report summarizes checklist completion and the records you keep in TruckPilot. It is not a safety rating, an audit result or a statement of regulatory compliance. TruckPilot is an independent company and is not affiliated with FMCSA, USDOT or any government agency.
+        This report summarizes checklist completion and the records you keep in TruckPilot Pro. It is not a safety rating, an audit result or a statement of regulatory compliance. TruckPilot Pro is an independent company and is not affiliated with FMCSA, USDOT or any government agency.
       </p>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="report-summary">

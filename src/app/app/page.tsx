@@ -62,7 +62,7 @@ export default async function OverviewPage() {
 
       {usdotConflict && !o.org.usdotNumber && (
         <div className="mb-4 rounded-xl border border-warning/40 bg-warning-soft p-4 text-sm" role="status">
-          The USDOT number you entered is already linked to another TruckPilot account, so we didn&apos;t add it to yours. <Link href="/contact?topic=usdot-ownership" className="underline">Contact support</Link> to verify ownership.
+          The USDOT number you entered is already linked to another TruckPilot Pro account, so we didn&apos;t add it to yours. <Link href="/contact?topic=usdot-ownership" className="underline">Contact support</Link> to verify ownership.
         </div>
       )}
       {showQuickStart && (
@@ -146,10 +146,12 @@ export default async function OverviewPage() {
             <CardHeader><CardTitle className="flex items-center gap-2"><FileWarningIcon className="size-4 text-accent" /> Documents needing attention</CardTitle></CardHeader>
             <CardContent><Link href="/app/documents?expiring=30" className="text-3xl font-bold text-primary hover:underline">{o.docsAttention}</Link><p className="text-xs text-muted-foreground">Expiring within 30 days or awaiting a security scan</p></CardContent>
           </Card>
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><UserCheckIcon className="size-4 text-accent" /> Compliance specialist</CardTitle></CardHeader>
-            <CardContent className="text-sm">
-              {o.specialist ? <p className="font-medium">{o.specialist.specialist.user.name}</p> : <p className="text-muted-foreground">No specialist assigned. Specialists are part of the Managed plan when it becomes available.</p>}
+          <Card data-testid="learning-card">
+            <CardHeader><CardTitle className="flex items-center gap-2"><UserCheckIcon className="size-4 text-accent" /> Training and help</CardTitle></CardHeader>
+            <CardContent className="grid gap-1 text-sm">
+              {o.trainingDue > 0 && <Link href="/app/academy" className="font-medium text-primary hover:underline">{o.trainingDue} assigned course{o.trainingDue === 1 ? "" : "s"} to finish</Link>}
+              <Link href="/app/academy" className="hover:underline">Training academy</Link>
+              <Link href="/app/help" className="hover:underline">Help center and assistant</Link>
             </CardContent>
           </Card>
         </div>

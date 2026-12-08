@@ -29,7 +29,7 @@ export function SiteFooter() {
       <div className="border-t border-white/10">
         <div className="container-page space-y-3 py-6 text-xs leading-relaxed text-white/60">
           <p data-testid="independence-notice"><strong className="text-white/80">Independent private service.</strong> {brand.independenceNotice}</p>
-          <p>Information on this site is general and educational, not legal advice. TruckPilot does not guarantee audit, inspection or registration outcomes.</p>
+          <p>Information on this site is general and educational, not legal advice. TruckPilot Pro does not guarantee audit, inspection or registration outcomes.</p>
           <p>© {new Date().getFullYear()} {brand.legalName}. All rights reserved. · <CookiePreferencesLink className="underline hover:text-white" /></p>
         </div>
       </div>

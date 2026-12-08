@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { db } from "@/server/db/client";
-import { getAdminOverview, setCustomerSuspended, updatePlan, updateService } from "@/server/modules/admin";
+import { getAdminOverview, setCustomerSuspended, updatePlan } from "@/server/modules/admin";
 import { makeOrgWithOwner, makeStaff } from "./helpers";
 
 async function starter() {
-  return db.subscriptionPlan.findUniqueOrThrow({ where: { key: "starter" } });
+  const { entitlements, ...plan } = await db.subscriptionPlan.findUniqueOrThrow({ where: { key: "starter" }, include: { entitlements: true } });
+  return { ...plan, features: entitlements.filter((e) => e.key.startsWith("feature.") || e.key.startsWith("support.")).map((e) => e.key) };
 }
 
 describe("administrative permissions and auditing", () => {
@@ -23,19 +24,13 @@ describe("administrative permissions and auditing", () => {
     const agent = await makeStaff("SUPPORT_AGENT");
     const plan = await starter();
     await expect(updatePlan(agent, { ...plan, tagline: undefined })).rejects.toThrow(/permission/i);
-    const svc = await db.service.findFirstOrThrow();
-    await expect(updateService(agent, { ...svc, governmentFeeNote: undefined, freeOfficialAlternative: undefined, processingEstimate: undefined })).rejects.toThrow(/permission/i);
     const { org } = await makeOrgWithOwner();
     await expect(setCustomerSuspended(agent, { organizationId: org.id, reason: "testing" }, true)).rejects.toThrow(/permission/i);
     await expect(getAdminOverview(agent)).rejects.toThrow(/permission/i);
   });
 
-  it("regulated services cannot be made available without an authorized provider", async () => {
-    const admin = await makeStaff("SUPER_ADMIN");
-    const svc = await db.service.findUniqueOrThrow({ where: { slug: "mcs-150-update-assistance" } });
-    await expect(
-      updateService(admin, { ...svc, governmentFeeNote: svc.governmentFeeNote ?? undefined, freeOfficialAlternative: svc.freeOfficialAlternative ?? undefined, processingEstimate: svc.processingEstimate ?? undefined, availability: "AVAILABLE" }),
-    ).rejects.toThrow(/authorized provider/i);
+  it("the human-delivered services catalogue is discontinued: no service is offered", async () => {
+    expect(await db.service.count({ where: { availability: { not: "DISABLED" } } })).toBe(0);
   });
 
   it("suspension requires a reason and is audited", async () => {

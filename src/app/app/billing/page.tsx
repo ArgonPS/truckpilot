@@ -94,7 +94,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/bill
               );
             })}
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">Prices in USD. You&apos;ll enter your card on Stripe&apos;s secure checkout page; TruckPilot never sees or stores your card number. Your plan activates once the payment is confirmed.</p>
+          <p className="mt-3 text-xs text-muted-foreground">Prices in USD. You&apos;ll enter your card on Stripe&apos;s secure checkout page; TruckPilot Pro never sees or stores your card number. Your plan activates once the payment is confirmed.</p>
         </section>
       )}
 
@@ -124,7 +124,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/bill
           </div>
         )}
       </section>
-      <p className="mt-6 text-xs text-muted-foreground">Subscription fees are private fees for TruckPilot software. They don&apos;t include any government fees. Questions about a charge? <Link href="/contact" className="underline">Contact support</Link>. See our <Link href="/refund-policy" className="underline">refund policy</Link>.</p>
+      <p className="mt-6 text-xs text-muted-foreground">Subscription fees are private fees for TruckPilot Pro software. They don&apos;t include any government fees. Questions about a charge? <Link href="/contact" className="underline">Contact support</Link>. See our <Link href="/refund-policy" className="underline">refund policy</Link>.</p>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import type { OrgPermission } from "@/server/auth/permissions";
 
 export type AppNavIcon =
   | "overview" | "compliance" | "drivers" | "vehicles" | "documents" | "calendar" | "monitoring" | "audit"
-  | "academy" | "services" | "partners" | "messages" | "billing" | "settings" | "help" | "reports";
+  | "academy" | "services" | "partners" | "messages" | "billing" | "settings" | "help" | "reports" | "templates";
 
 export interface AppNavItem {
   href: string;
@@ -28,12 +28,10 @@ export const appNavigation: AppNavItem[] = [
   { href: "/app/vehicles", label: "Vehicles", icon: "vehicles", permission: "vehicles:read", available: true },
   { href: "/app/documents", label: "Documents", icon: "documents", anyPermission: ["documents:read", "documents:write"], available: true },
   { href: "/app/calendar", label: "Calendar", icon: "calendar", permission: "tasks:read", available: true },
-  { href: "/app/dot-monitoring", label: "DOT Monitoring", icon: "monitoring", permission: "org:read", available: false },
-  { href: "/app/audit-center", label: "Safety Audit Center", icon: "audit", permission: "tasks:read", available: false },
-  { href: "/app/academy", label: "Training Academy", icon: "academy", permission: "training:access", available: false },
-  { href: "/app/services", label: "Services Marketplace", icon: "services", permission: "services:purchase", available: false },
-  { href: "/app/partners", label: "Partner Offers", icon: "partners", available: false },
-  { href: "/app/messages", label: "Messages", icon: "messages", available: false },
+  { href: "/app/audit-center", label: "Audit Preparation", icon: "audit", permission: "audit:prepare", available: true },
+  { href: "/app/academy", label: "Training Academy", icon: "academy", permission: "training:access", available: true },
+  { href: "/app/templates", label: "Templates", icon: "templates", permission: "documents:read", available: true },
+  { href: "/app/partners", label: "Partner Offers", icon: "partners", permission: "org:read", available: true },
   { href: "/app/reports", label: "Reports", icon: "reports", permission: "reports:generate", available: true },
   { href: "/app/billing", label: "Billing", icon: "billing", permission: "billing:read", available: true },
   { href: "/app/settings", label: "Settings", icon: "settings", available: true },

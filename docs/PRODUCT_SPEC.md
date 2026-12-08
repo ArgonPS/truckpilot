@@ -3,7 +3,7 @@
 The full specification supplied by the product owner is the source of truth; this file is a
 section-by-section digest for engineers. Section numbers match the original.
 
-**1. Overview.** TruckPilot (working name; branding configurable in `src/config/brand.ts`) is a
+**1. Overview.** TruckPilot Pro (working name; branding configurable in `src/config/brand.ts`) is a
 subscription trucking-compliance SaaS for US owner-operators and small/medium carriers: FMCSA/DOT
 obligations, documents, deadlines, drivers, vehicles, education and paid services.
 

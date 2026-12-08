@@ -1,14 +1,41 @@
 import "server-only";
 import { db } from "@/server/db/client";
+import { advertisedFeatures } from "@/config/features";
+import { formatCents } from "@/lib/format";
 
 /** Public, read-only business configuration used by the marketing site and app. */
 
+type PlanForList = {
+  includedVehicles: number; includedDrivers: number; extraVehicleCents: number; extraDriverCents: number;
+  maxVehicles: number | null; maxDrivers: number | null; entitlements: { key: string; enabled: boolean }[];
+};
+
+/**
+ * What a plan advertises, generated from its limits and enabled entitlements. Only features in the
+ * code catalogue (built features) appear, so pricing pages can't promise something that doesn't exist.
+ */
+export function planFeatureList(plan: PlanForList): string[] {
+  const n = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+  const fleet = [`Includes ${n(plan.includedVehicles, "vehicle")} and ${n(plan.includedDrivers, "driver")}`];
+  const extras: string[] = [];
+  if (plan.extraVehicleCents > 0) extras.push(`extra vehicles ${formatCents(plan.extraVehicleCents)}/mo each`);
+  if (plan.extraDriverCents > 0) extras.push(`extra drivers ${formatCents(plan.extraDriverCents)}/mo each`);
+  if (extras.length) fleet.push(extras.join(", ").replace(/^./, (c) => c.toUpperCase()));
+  const caps: string[] = [];
+  if (plan.maxVehicles !== null) caps.push(n(plan.maxVehicles, "vehicle"));
+  if (plan.maxDrivers !== null) caps.push(n(plan.maxDrivers, "driver"));
+  if (caps.length) fleet.push(`Up to ${caps.join(" and ")}`);
+  return [...fleet, ...advertisedFeatures(plan.entitlements.filter((e) => e.enabled).map((e) => e.key)).map((f) => f.label)];
+}
+
 export async function listVisiblePlans() {
-  return db.subscriptionPlan.findMany({
+  const plans = await db.subscriptionPlan.findMany({
     where: { isVisible: true },
     orderBy: { sortOrder: "asc" },
     include: { entitlements: true },
   });
+  // featureBullets (free text) is no longer shown; the list is generated from real entitlements.
+  return plans.map((p) => ({ ...p, featureBullets: planFeatureList(p) }));
 }
 
 export async function listPublicServices() {
