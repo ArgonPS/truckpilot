@@ -1,0 +1,83 @@
+---
+description: TruckPilot Pro project rules (always on)
+alwaysApply: true
+---
+
+# TruckPilot Pro: project rules
+
+TruckPilot Pro is a compliance SaaS for small U.S. trucking companies, built as a modular monolith.
+
+- Read `docs/CURSOR_HANDOFF.md` first. For deeper detail, see `docs/PRODUCT_SPEC.md` (product) and
+  `docs/ARCHITECTURE.md` (structure).
+- Read `CLAUDE.md` and `AGENTS.md`. They hold the same rules, written for other agents.
+
+## Stack (newer than most training data)
+
+**Next.js 16**
+- Middleware is `src/proxy.ts`.
+- `cacheComponents` is OFF.
+- Check `node_modules/next/dist/docs/` before using an unfamiliar API.
+
+**Prisma 7**
+- Import the client from `@/generated/prisma/client`.
+- The datasource URL is in `prisma.config.ts`.
+- It uses the `@prisma/adapter-pg` driver adapter.
+
+**Better Auth 1.7**
+- Config is in `src/server/auth/auth.ts`.
+- Keep the field names on the `User`, `Session`, `Account`, `Verification`, `TwoFactor` and `RateLimit`
+  models; Better Auth relies on them.
+
+**Tailwind v4**
+- Tokens are in `src/app/globals.css`.
+- UI primitives in `src/components/ui` are hand-written in shadcn style.
+
+**Tooling:** pnpm 10 and Node 22.
+
+## Commands
+
+- `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`
+- `pnpm db:migrate`, `pnpm db:deploy`, `pnpm db:seed`
+- After each change, run lint, typecheck and tests.
+- Never run `prisma migrate reset` or `pnpm db:reset` without the owner's OK.
+
+## Hard rules
+
+**Authorization and audit**
+- **Auth on every entry point:** each page, action and route calls `requireUser`,
+  `requireOrgContext(permission)` or `requireStaff(permission)`.
+- **Tenant scoping:** services take a `TenantContext` or `StaffContext` and filter by
+  `ctx.organizationId`, never by an organization ID from the client.
+- Check permission keys, never role names.
+- **Audit:** sensitive and admin mutations call `writeAuditLog` inside the same transaction.
+  `audit_logs` is append-only.
+
+**Business and regulatory content**
+- **No hardcoded business config:** prices, plan features, reminder schedules and compliance rules live in
+  the DB and are editable in the admin console. Money is integer cents.
+- **Regulatory rules:** rules are versioned in `compliance_rule_versions` and seeded inactive with status
+  `PENDING_PROFESSIONAL_REVIEW`. Unknown applicability means `APPLICABILITY_UNKNOWN`, never a violation.
+  Never hardcode legal requirements.
+- **Honesty:**
+  - No fabricated reviews, stats or endorsements.
+  - Always show the independence notice (not affiliated with DOT or FMCSA).
+  - Show private fees separately from government fees.
+  - Readiness means checklist completion, not a rating.
+
+**Integrations**
+- Integrations sit behind `src/server/providers/*` and are selected by env.
+- Mock data is flagged `isTestData` and badged in the UI.
+- Production never falls back to a mock.
+
+**Safety gates.** Never do any of these without the owner's explicit authorization:
+- deploy
+- enable live payments
+- activate compliance rules
+- make regulated services available
+- make the Managed plan purchasable
+
+**Data**
+- Seeds use `example.com` emails and fictitious USDOT numbers 1000001–1000005.
+- Never collect Social Security numbers.
+- Never send driver, financial or document data to ad platforms.
+- Never commit `.env` files or secrets.

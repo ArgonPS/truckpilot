@@ -1,0 +1,182 @@
+# Render Blueprint for TruckPilot Pro. See docs/DEPLOY_RENDER.md for the click-through setup.
+# Creating this Blueprint in Render starts paid services: only do it with the owner's approval.
+# Live payments stay off: PAYMENTS_PROVIDER starts "disabled"; Stripe test keys come later and
+# STRIPE_LIVE_PAYMENTS_ENABLED stays "false" until the owner authorizes live payments.
+
+databases:
+  - name: truckpilot-db
+    databaseName: truckpilot
+    user: truckpilot
+    plan: 0.5c-1g
+    diskSizeGB: 10
+    region: virginia
+    postgresMajorVersion: "16"
+    ipAllowList: [] # private network only: no access from the internet
+
+envVarGroups:
+  - name: truckpilot-cron
+    envVars:
+      - key: CRON_SECRET
+        generateValue: true
+
+services:
+  - type: web
+    name: truckpilot-web
+    runtime: docker
+    region: virginia
+    plan: 1c-2g
+    numInstances: 1
+    branch: main
+    autoDeployTrigger: checksPass # deploy main only after GitHub CI passes
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    preDeployCommand: prisma migrate deploy
+    healthCheckPath: /api/health
+    domains:
+      - truckpilotpro.com
+      - www.truckpilotpro.com
+    envVars:
+      - fromGroup: truckpilot-cron
+      - key: DATABASE_URL
+        fromDatabase:
+          name: truckpilot-db
+          property: connectionString
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: NEXT_PUBLIC_APP_URL
+        value: https://truckpilotpro.com
+      - key: BETTER_AUTH_URL
+        value: https://truckpilotpro.com
+      - key: NEXT_PUBLIC_BRAND_NAME
+        value: TruckPilot Pro
+      - key: NEXT_PUBLIC_SUPPORT_EMAIL
+        value: support@truckpilotpro.com
+      # Documents (S3), email (SES) and malware scanning (GuardDuty) stay on AWS: infra/aws-files-email.yaml
+      - key: AWS_REGION
+        value: us-east-1
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: STORAGE_PROVIDER
+        value: s3
+      - key: S3_DOCUMENTS_BUCKET
+        sync: false
+      - key: MALWARE_SCANNER
+        value: guardduty
+      - key: EMAIL_PROVIDER
+        value: ses
+      - key: EMAIL_FROM
+        value: TruckPilot Pro <no-reply@truckpilotpro.com>
+      - key: EMAIL_REPLY_TO
+        value: support@truckpilotpro.com
+      # Carrier lookups (never mock in production). FMCSA webKey is free from FMCSA.
+      - key: CARRIER_PROVIDERS
+        value: local_census,fmcsa_qc_mobile,socrata_census
+      - key: FMCSA_WEBKEY
+        sync: false
+      # Payments: off until Stripe TEST keys are added (then set PAYMENTS_PROVIDER=stripe).
+      - key: PAYMENTS_PROVIDER
+        value: disabled
+      - key: STRIPE_LIVE_PAYMENTS_ENABLED
+        value: "false"
+      # AI features stay off until the owner opts in (AI_PROVIDER=anthropic + ANTHROPIC_API_KEY).
+      - key: AI_PROVIDER
+        value: disabled
+
+  # Scheduled jobs: each calls one /api/cron/* endpoint of the web service over Render's private
+  # network. Schedules are UTC (America/Chicago 06:00 CST = 12:00 UTC).
+  - type: cron
+    name: cron-daily-compliance
+    runtime: node
+    region: virginia
+    plan: 0.5c-512mb
+    schedule: "0 12 * * *"
+    buildCommand: "true"
+    startCommand: node scripts/cron-call.mjs daily-compliance
+    envVars:
+      - fromGroup: truckpilot-cron
+      - key: CRON_TARGET
+        fromService:
+          name: truckpilot-web
+          type: web
+          property: hostport
+  - type: cron
+    name: cron-scan-documents
+    runtime: node
+    region: virginia
+    plan: 0.5c-512mb
+    schedule: "*/5 * * * *"
+    buildCommand: "true"
+    startCommand: node scripts/cron-call.mjs scan-documents
+    envVars:
+      - fromGroup: truckpilot-cron
+      - key: CRON_TARGET
+        fromService:
+          name: truckpilot-web
+          type: web
+          property: hostport
+  - type: cron
+    name: cron-document-ai
+    runtime: node
+    region: virginia
+    plan: 0.5c-512mb
+    schedule: "2-59/5 * * * *"
+    buildCommand: "true"
+    startCommand: node scripts/cron-call.mjs document-ai
+    envVars:
+      - fromGroup: truckpilot-cron
+      - key: CRON_TARGET
+        fromService:
+          name: truckpilot-web
+          type: web
+          property: hostport
+  - type: cron
+    name: cron-reconcile-billing
+    runtime: node
+    region: virginia
+    plan: 0.5c-512mb
+    schedule: "0 9 * * *"
+    buildCommand: "true"
+    startCommand: node scripts/cron-call.mjs reconcile-billing
+    envVars:
+      - fromGroup: truckpilot-cron
+      - key: CRON_TARGET
+        fromService:
+          name: truckpilot-web
+          type: web
+          property: hostport
+  - type: cron
+    name: cron-retention
+    runtime: node
+    region: virginia
+    plan: 0.5c-512mb
+    schedule: "0 10 * * *"
+    buildCommand: "true"
+    startCommand: node scripts/cron-call.mjs retention
+    envVars:
+      - fromGroup: truckpilot-cron
+      - key: CRON_TARGET
+        fromService:
+          name: truckpilot-web
+          type: web
+          property: hostport
+  - type: cron
+    name: cron-onboarding-recovery
+    runtime: node
+    region: virginia
+    plan: 0.5c-512mb
+    schedule: "15 * * * *"
+    buildCommand: "true"
+    startCommand: node scripts/cron-call.mjs onboarding-recovery
+    envVars:
+      - fromGroup: truckpilot-cron
+      - key: CRON_TARGET
+        fromService:
+          name: truckpilot-web
+          type: web
+          property: hostport

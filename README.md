@@ -6,6 +6,8 @@ DOT obligations, drivers, vehicles, documents, deadlines, training and professio
 > Status: **Phase 1 (foundation + marketing site) complete.** See `docs/ROADMAP.md`.
 > Nothing is deployed and live payments are disabled.
 
+Production: see [docs/DEPLOY_RENDER.md](docs/DEPLOY_RENDER.md).
+
 ## Quick start
 
 ```bash
@@ -46,6 +48,7 @@ anything else (not found). Verification and reset emails print to the dev server
 
 ## Documentation
 
+- `docs/CURSOR_HANDOFF.md` — **start here**: how the app works, setup, status, rules (for Cursor/AI agents)
 - `docs/PRODUCT_SPEC.md` — product specification digest
 - `docs/ARCHITECTURE.md` — modules, request flow, decisions, integrations
 - `docs/DATABASE.md` — schema conventions and entity groups
