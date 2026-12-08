@@ -6,6 +6,8 @@ DOT obligations, drivers, vehicles, documents, deadlines, training and professio
 > Status: **Phase 1 (foundation + marketing site) complete.** See `docs/ROADMAP.md`.
 > Nothing is deployed and live payments are disabled.
 
+Production: see [docs/DEPLOY_RENDER.md](docs/DEPLOY_RENDER.md).
+
 ## Quick start
 
 ```bash

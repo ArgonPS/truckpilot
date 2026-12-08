@@ -1,5 +1,8 @@
 # Deployment (AWS us-east-1)
 
+> **Launch setup:** the owner chose Render for hosting, with AWS only for S3, GuardDuty scanning and
+> SES. Follow `docs/DEPLOY_RENDER.md`. This document is the all-AWS alternative for later scale.
+
 > **Nothing is deployed and no infrastructure has been purchased.** Everything below is a plan for
 > the owner to approve. Creating AWS resources, deploying, and enabling live charges each require the
 > owner's explicit authorization. Live Stripe payments stay off.
