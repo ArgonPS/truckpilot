@@ -4,11 +4,11 @@ import AxeBuilder from "@axe-core/playwright";
 test.describe("marketing site", () => {
   test("homepage presents value proposition, independence notice and DB-driven pricing", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: "Trucking compliance, simplified." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Self-service trucking compliance software." })).toBeVisible();
     await expect(page.getByRole("link", { name: /Get My Free Compliance Assessment/ }).first()).toBeVisible();
     await expect(page.getByTestId("independence-notice")).toContainText("not affiliated with");
     await expect(page.getByTestId("plan-starter")).toContainText("$29");
-    await expect(page.getByTestId("plan-managed")).toContainText("Join the waitlist");
+    await expect(page.getByTestId("plan-managed")).toHaveCount(0);
   });
 
   test("USDOT lookup shows public data labelled as test data and handles not-found and outage", async ({ page }) => {
@@ -30,13 +30,12 @@ test.describe("marketing site", () => {
     await expect(page.getByText(/temporarily unavailable/)).toBeVisible();
   });
 
-  test("service pages separate private fees from government fees", async ({ page }) => {
+  test("retired service pages redirect to the features page", async ({ page }) => {
     await page.goto("/services/mcs-150-update-assistance");
-    await expect(page.getByText("Private service fee", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(/directly with FMCSA online at no cost/)).toBeVisible();
+    await expect(page).toHaveURL(/\/features$/);
   });
 
-  for (const path of ["/", "/pricing", "/login", "/register", "/contact"]) {
+  for (const path of ["/", "/pricing", "/login", "/register", "/contact", "/help-center", "/partners"]) {
     test(`no serious accessibility violations on ${path}`, async ({ page }) => {
       await page.goto(path);
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();

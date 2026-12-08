@@ -46,8 +46,6 @@ test("mobile visitor completes the assessment without a USDOT number", async ({ 
   await pick("Do you have vehicle inspection records?", "Not sure");
   await pick(/maintenance records/, "Not sure");
   await next();
-  await expect(page.getByRole("heading", { name: "Anything you need help with?" })).toBeVisible();
-  await next();
   await page.waitForURL(/\/assessment\/results\//);
   await expect(page.getByRole("heading", { level: 1, name: /Mobile Starter Trucking/ })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
