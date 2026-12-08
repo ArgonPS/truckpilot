@@ -15,6 +15,7 @@ import { DEFAULT_ASSESSMENT_TOPICS } from "./seed-data/assessment-topics";
 import { DEFAULT_EMAIL_TEMPLATES } from "../src/server/notifications/default-templates";
 import { COURSES } from "./seed-data/courses";
 import { ACADEMY_COURSES } from "./seed-data/academy";
+import { DOCUMENT_TEMPLATES } from "./seed-data/templates";
 import { FEATURE_CATALOG } from "../src/config/features";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
@@ -145,11 +146,23 @@ async function seedContent() {
     await db.course.upsert({ where: { slug: c.slug }, update: {}, create: { ...c, status: "DRAFT" } });
   }
   await seedAcademy();
+  await seedTemplates();
   await db.systemSetting.upsert({ where: { key: "payments.live_mode_enabled" }, update: {}, create: { key: "payments.live_mode_enabled", value: false, description: "Second gate (with PAYMENTS_LIVE_MODE env) before any live charge." } });
   await db.systemSetting.upsert({ where: { key: "reminders.default_days" }, update: {}, create: { key: "reminders.default_days", value: [90, 60, 30, 14, 7, 1, 0, -1], description: "Default reminder schedule (days before due; negative = after)." } });
 }
 
 /** Starter academy content. Fills a course only while it has no modules, so admin edits are kept. */
+/** Seeds generic templates once; later edits in the admin are never overwritten. */
+async function seedTemplates() {
+  for (const t of DOCUMENT_TEMPLATES) {
+    await db.documentTemplate.upsert({
+      where: { key: t.key },
+      update: {},
+      create: { key: t.key, title: t.title, summary: t.summary, category: t.category, sortOrder: t.sortOrder, status: "PUBLISHED", body: t.body as unknown as Prisma.InputJsonValue },
+    });
+  }
+}
+
 async function seedAcademy() {
   for (const [i, c] of ACADEMY_COURSES.entries()) {
     const meta = { title: c.title, summary: c.summary, level: c.level, estimatedMinutes: c.estimatedMinutes, audience: c.audience, sources: c.sources, sortOrder: i };
