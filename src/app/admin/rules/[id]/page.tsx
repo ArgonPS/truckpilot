@@ -27,7 +27,7 @@ export default async function RulePage({ params, searchParams }: PageProps<"/adm
   const rule = await getRuleWithVersions(staff, id).catch((e) => (e instanceof NotFoundError ? null : Promise.reject(e)));
   if (!rule) notFound();
   const canManage = staff.permissions.has("admin:rules:manage");
-  const superAdmin = staff.platformRole === "SUPER_ADMIN";
+  const superAdmin = staff.permissions.has("admin:rules:approve");
   const current = rule.versions.find((v) => v.id === rule.currentVersionId) ?? null;
   const latest = rule.versions[0];
   const canPreview = canManage && staff.permissions.has("admin:customers:read");

@@ -9,6 +9,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Self-contained server bundle for the production container (see Dockerfile).
+  output: "standalone",
   // Cache Components is intentionally off for the MVP: most routes are
   // per-request, tenant-scoped reads. See docs/ARCHITECTURE.md.
   poweredByHeader: false,

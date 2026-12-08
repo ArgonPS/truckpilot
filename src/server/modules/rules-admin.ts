@@ -108,7 +108,7 @@ export const approvalSchema = z.object({
 /** Records a qualified professional's approval and makes the version current. Does not activate the rule. */
 export async function approveVersion(staff: StaffContext, versionId: string, input: z.input<typeof approvalSchema>) {
   assertStaffPermission(staff, "admin:rules:manage");
-  if (staff.platformRole !== "SUPER_ADMIN") throw new RuleWorkflowError("Only a super administrator can record a professional approval.");
+  if (!staff.permissions.has("admin:rules:approve")) throw new RuleWorkflowError("Only staff allowed to approve rules can record a professional approval.");
   const v = await versionFor(staff, versionId);
   if (v.reviewStatus !== "PENDING_PROFESSIONAL_REVIEW") throw new RuleWorkflowError("Submit the version for review first.");
   const a = approvalSchema.parse(input);
@@ -122,7 +122,7 @@ export async function approveVersion(staff: StaffContext, versionId: string, inp
 
 export async function setRuleActive(staff: StaffContext, ruleId: string, active: boolean, confirmKey?: string) {
   assertStaffPermission(staff, "admin:rules:manage");
-  if (staff.platformRole !== "SUPER_ADMIN") throw new RuleWorkflowError("Only a super administrator can activate or deactivate rules.");
+  if (!staff.permissions.has("admin:rules:approve")) throw new RuleWorkflowError("Only staff allowed to approve rules can activate or deactivate them.");
   const rule = await db.complianceRule.findUnique({ where: { id: ruleId }, include: { currentVersion: true } });
   if (!rule) throw new NotFoundError("Rule");
   if (active) {

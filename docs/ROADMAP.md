@@ -48,15 +48,31 @@ Ordered to reach paying customers fastest (spec §28) while keeping each phase s
   US environment with real test credentials before launch.
 - Without a carrier provider, production falls back to manual entry. The mock never runs in production.
 
-## Phase 3 — Core SaaS
-Compliance rules engine (applicability, deadlines, task generation, regeneration) · task
-management with comments/activity · drivers & vehicles CRUD, assignments, maintenance ·
-document vault on S3 with presigned upload, signed downloads, scanning, versions · calendar ·
-reminder scanner + email dispatcher with dedupe/retry · Postgres RLS defense in depth.
+## Phase 3 — Core SaaS  ✅ complete (test mode, branch `phase-3`)
+- [x] Customer dashboard with quick start, upcoming items, access banner (grace / read-only / choose plan)
+- [x] Rules workflow: draft → submit for review → approve → activate, versioned, dry-run preview per org;
+      all rules still inactive pending professional review
+- [x] Task engine: tasks from profile answers, drivers, vehicles and document expirations; recurring
+      tasks, anchor dates, evidence, comments, activity, assignment, custom tasks
+- [x] Drivers + DQ file checklist, vehicles/trailers, assignments, maintenance and inspections
+- [x] Document vault: drag-and-drop upload, magic-byte type check (PDF/PNG/JPG/WEBP/HEIC, 25 MB),
+      malware scan gate, versions, PDF/image preview, 5-minute signed URLs, search/filters, links
+      to drivers/vehicles/tasks, local storage (dev) and S3 SSE-KMS (prod)
+- [x] Compliance calendar (month grid + agenda), reminder emails with per-user settings and dedupe
+- [x] Reports with CSV exports; support tickets (customer + staff console)
+- [x] Seven `/lp/[slug]` Google Ads landing pages (only built features, purchasable plans, assessment CTA)
+- [x] Billing: entitlements only after verified payment, out-of-order webhook handling, configurable
+      grace, no indefinite unpaid access, read-only retention after cancellation, deduplicated conversions
+- [x] SES email provider, error monitoring hook, Dockerfile, AWS deployment guide, launch checklist
+
+### Phase 3 notes
+- Not done: Postgres RLS (tenancy is enforced in the service layer and covered by isolation tests),
+  automatic purge after the retention window, automated per-vehicle billing (limits warn only),
+  UI for fleet-manager driver/vehicle scoping, data export self-service.
+- Uploads go through the app server (validated and scanned there), not direct presigned S3 uploads.
 
 ## Phase 4 — Retention and monetization
-Training academy (CMS, quizzes, certificates) · services marketplace checkout + order workflow ·
-support tickets · affiliate marketplace with tracking · business analytics (MRR, churn, LTV, ROAS).
+Training academy (CMS, quizzes, certificates) · services marketplace checkout + order workflow · affiliate marketplace with tracking · business analytics (MRR, churn, LTV, ROAS).
 
 ## Phase 5 — Managed compliance
 Specialist console and assignments · document reviews · audit preparation packages (export) ·
@@ -70,11 +86,11 @@ escalates) · SMS (consent) · PWA · advanced marketing analytics.
 
 | Dependency | Needed for | Owner |
 |---|---|---|
-| GitHub repository | Code hosting, CI | You |
 | FMCSA QCMobile webKey | Authority, insurance and safety fields | You (free registration with Login.gov) |
 | Census import schedule (US-hosted job) | Primary USDOT source | You (infra) |
 | Stripe account (test then live) | Billing | You |
-| AWS account (RDS, S3, SES, SQS) | Hosting | You |
+| AWS account (ECS, RDS, S3, SES, WAF) | Hosting | You |
+| Malware scanning choice (GuardDuty or ClamAV) | Document uploads | You (infra) |
 | Domain + brand name confirmation | Marketing, email | You |
 | Compliance professional | Rule validation, course review, managed services | You |
 | Attorney review | Terms, privacy, refund policy, disclaimers, affiliate/insurance referral rules | You |

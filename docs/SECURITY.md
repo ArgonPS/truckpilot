@@ -39,18 +39,22 @@ status. **Status key:** ✅ implemented · 🟡 partial · ⏳ planned (phase).
 ## Documents
 | Control | Status | Notes |
 |---|---|---|
-| Private storage only, no public URLs | ✅ design / ⏳ Phase 3 S3 | Keys are opaque UUID paths; downloads via authorized route |
-| Expiring signed URLs (≤ 5 min) | ⏳ Phase 3 | |
-| File type/size validation (magic bytes, not extension) | ⏳ Phase 3 | |
-| Malware scanning, quarantine on detection | ⏳ Phase 3 | `scan_status`, `QUARANTINED` |
-| Retention & deletion policies | ⏳ Phase 3 | `retention_until`, purge job |
+| Private storage only, no public URLs | ✅ | Local disk (dev) or S3 with SSE-KMS; keys are `org/<orgId>/doc/<docId>/v<n>-<random>` paths |
+| Tenant isolation | ✅ | Every query filters by `ctx.organizationId`; driver users see only their own records; fleet-manager scope respected |
+| Expiring signed URLs (5 min) | ✅ | S3 presigned GET, or HMAC token for `/api/files/[token]` locally |
+| File type/size validation (magic bytes, not extension) | ✅ | PDF, PNG, JPEG, WEBP, HEIC; 25 MB |
+| Malware scanning, quarantine on detection | ✅ | Not downloadable until `CLEAN`; ClamAV or GuardDuty in prod; dev scanner refused in prod |
+| Safe previews | ✅ | `Content-Disposition` + `nosniff`; non-PDF files served with a sandbox CSP |
+| Read-only access after cancellation/lapse | ✅ | Uploads and edits blocked; downloads allowed during retention |
+| Retention & deletion | ⏳ | Policy published (90 days read-only, then deletion with notice); automatic purge job not built |
 
 ## Payments
 | Control | Status | Notes |
 |---|---|---|
 | Hosted checkout; no card/bank data touches our servers | ✅ | Stripe Checkout / Billing Portal |
 | Webhook signature verification + idempotency | ✅ | Raw-body signature check; `webhook_events` unique key; minimal payload stored |
-| Paid access only after confirmed payment | ✅ | Entitlements from webhook-synced subscription status |
+| Paid access only after confirmed payment | ✅ | Entitlements from webhook-synced subscription status; out-of-order events ignored by timestamp |
+| No indefinite unpaid access | ✅ | Past-due grace (admin setting, ≤ 30 days), then read-only; missed renewals expire after a short tolerance |
 | Live charges disabled by default | ✅ | Live key refused unless `STRIPE_LIVE_PAYMENTS_ENABLED=true` + admin toggle; live events ignored |
 | Refunds | ✅ | Staff permission `admin:billing:refund`, audited, idempotency key |
 | Consent and payment authorization records | ✅ schema | `consent_records`, `payment_authorizations` |

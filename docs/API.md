@@ -55,8 +55,12 @@ cancel/resume and refunds are Server Actions (`src/server/actions/onboarding.ts`
 | `POST /api/cron/reconcile-billing` | `CRON_SECRET` bearer | Re-sync subscriptions with Stripe |
 | `POST /api/cron/onboarding-recovery` | `CRON_SECRET` bearer | Send consented, one-time resume emails |
 | `POST /api/contact` | none, rate-limited | Contact form |
-| `GET /api/documents/[id]/download` | org member w/ `documents:read` | Redirects to short-lived signed URL |
-| `POST /api/documents/upload-url` | `documents:write` | Presigned upload (S3) |
+| `GET /api/documents/[id]/download[?inline=1]` | `documents:read` (scoped) | Redirects to a 5-minute signed URL; 409 while scanning or quarantined |
+| `POST /api/documents/upload` | `documents:write` + active subscription | Multipart upload; type sniffing, scan, new document or new version |
+| `GET /api/files/[token]` | signed token | Local storage download (dev); S3 presigned URLs in production |
+| `GET /api/reports/export/[kind]` | `reports:generate` | CSV export (tasks, drivers, vehicles, documents, maintenance) |
+| `POST /api/cron/daily-compliance` | `CRON_SECRET` bearer | Regenerate tasks, mark overdue, send reminder emails |
+| `POST /api/cron/scan-documents` | `CRON_SECRET` bearer | Process pending malware scans |
 | `POST /api/webhooks/stripe` | Stripe signature | Idempotent payment sync |
 | `GET /api/affiliate/[slug]/go` | optional session | Records click, redirects to partner |
 
@@ -65,7 +69,7 @@ cancel/resume and refunds are Server Actions (`src/server/actions/onboarding.ts`
 `organizations` (create, update profile, invite member, change role, revoke) ·
 `admin/plans` (create/update plan, entitlements) · `admin/services` (create/update service) ·
 `admin/customers` (suspend/reinstate, assign specialist) · `drivers`, `vehicles`, `documents`,
-`tasks`, `support` (later phases).
+`tasks`, `compliance`, `support`, `admin/rules`, `notifications` (Phase 3).
 
 ## Webhook idempotency
 
