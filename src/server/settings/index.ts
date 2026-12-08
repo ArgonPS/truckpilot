@@ -93,7 +93,7 @@ export const SETTINGS = {
     label: "Questionnaire settings",
     description: "Optional steps of the free assessment questionnaire.",
     schema: z.object({ showServicesStep: z.boolean(), offerRecoveryEmail: z.boolean() }),
-    default: { showServicesStep: true, offerRecoveryEmail: true },
+    default: { showServicesStep: false, offerRecoveryEmail: true },
   },
   "assessment.plan_suggestion": {
     label: "Plan suggestion thresholds",
@@ -121,7 +121,7 @@ export const SETTINGS = {
       readOnlyRetentionDays: z.number().int().min(30).max(3650),
       fleetLimitMode: z.enum(["off", "warn", "enforce"]),
     }),
-    default: { pastDueGraceDays: 7, periodEndGraceDays: 3, readOnlyRetentionDays: 90, fleetLimitMode: "warn" as "off" | "warn" | "enforce" },
+    default: { pastDueGraceDays: 7, periodEndGraceDays: 3, readOnlyRetentionDays: 90, fleetLimitMode: "enforce" as "off" | "warn" | "enforce" },
   },
   "reminders.schedule": {
     label: "Reminder schedule",
@@ -153,6 +153,59 @@ export const SETTINGS = {
       { key: "employer_history", label: "Previous employer safety history", help: "Responses to safety performance history inquiries.", category: "DRIVER_QUALIFICATION", tracksExpiration: false },
       { key: "clearinghouse", label: "Clearinghouse query record", help: "Record of the most recent Drug and Alcohol Clearinghouse query, where it applies.", category: "DRIVER_QUALIFICATION", tracksExpiration: true },
     ],
+  },
+  "audit.checklist": {
+    label: "Audit preparation checklist",
+    description: "Records the audit preparation workspace gathers. Organizational aid pending professional review: it does not state legal requirements or predict an audit outcome. scope: org (company records), vehicle (one row per active vehicle). match: category (newest active document in a listed category counts) or linked (the customer links a document).",
+    schema: z.object({
+      includeDriverFiles: z.boolean(),
+      items: z.array(z.object({
+        key: z.string().regex(/^[a-z0-9_]{2,40}$/),
+        label: z.string().trim().min(2).max(120),
+        help: z.string().trim().max(400),
+        section: z.string().trim().min(2).max(60),
+        scope: z.enum(["org", "vehicle"]),
+        categories: z.array(z.enum(["CDL", "MEDICAL_CERTIFICATE", "DRIVER_QUALIFICATION", "VEHICLE_REGISTRATION", "INSURANCE", "INSPECTION_REPORT", "MAINTENANCE_RECORD", "OPERATING_AUTHORITY", "TAX_REGISTRATION", "SAFETY_AUDIT", "TRAINING_CERTIFICATE", "GENERAL"])).min(1).max(4),
+        match: z.enum(["category", "linked"]),
+        tracksExpiration: z.boolean(),
+      })).max(40),
+    }),
+    default: {
+      includeDriverFiles: true,
+      items: [
+        { key: "operating_authority", label: "USDOT registration and operating authority records", help: "Your registration confirmation and, if you hold one, your operating authority.", section: "Company records", scope: "org", categories: ["OPERATING_AUTHORITY"], match: "category", tracksExpiration: false },
+        { key: "insurance", label: "Insurance certificate or filing", help: "Your current certificate of insurance or filing confirmation.", section: "Company records", scope: "org", categories: ["INSURANCE"], match: "category", tracksExpiration: true },
+        { key: "tax_registrations", label: "Tax and registration filings", help: "For example UCR, IFTA or heavy vehicle use tax records, where they apply to you.", section: "Company records", scope: "org", categories: ["TAX_REGISTRATION"], match: "category", tracksExpiration: false },
+        { key: "drug_alcohol_program", label: "Drug and alcohol testing program records", help: "Your written policy, consortium or testing provider agreement, and testing summaries, where they apply to you.", section: "Drug and alcohol program", scope: "org", categories: ["GENERAL", "SAFETY_AUDIT"], match: "linked", tracksExpiration: false },
+        { key: "hos_records", label: "Hours-of-service records sample", help: "Records of duty status and supporting documents for a recent period, exported from your ELD or logbook.", section: "Hours of service", scope: "org", categories: ["GENERAL"], match: "linked", tracksExpiration: false },
+        { key: "accident_register", label: "Accident register", help: "Your list of recordable accidents, or a note that there were none. A template is available under Templates.", section: "Company records", scope: "org", categories: ["GENERAL", "SAFETY_AUDIT"], match: "linked", tracksExpiration: false },
+        { key: "prior_audits", label: "Previous audit or review correspondence", help: "Letters or reports from any earlier safety audit or review, if you have them.", section: "Company records", scope: "org", categories: ["SAFETY_AUDIT"], match: "category", tracksExpiration: false },
+        { key: "vehicle_registration", label: "Registration", help: "Current registration for this vehicle.", section: "Vehicle records", scope: "vehicle", categories: ["VEHICLE_REGISTRATION"], match: "category", tracksExpiration: true },
+        { key: "vehicle_inspection", label: "Periodic inspection report", help: "Most recent periodic inspection report for this vehicle.", section: "Vehicle records", scope: "vehicle", categories: ["INSPECTION_REPORT"], match: "category", tracksExpiration: true },
+        { key: "vehicle_maintenance", label: "Maintenance records", help: "Inspection, repair and maintenance records for this vehicle.", section: "Vehicle records", scope: "vehicle", categories: ["MAINTENANCE_RECORD"], match: "category", tracksExpiration: false },
+      ],
+    },
+  },
+  "retention.policy": {
+    label: "Data retention",
+    description: "Automated deletion. Ended subscriptions stay read-only for billing.access.readOnlyRetentionDays, then the organization's records and files are deleted (billing records and audit logs are kept). Owners can request deletion, which runs after deletionGraceDays. Deleted documents are purged after deletedDocumentDays.",
+    schema: z.object({
+      purgeLapsedAccounts: z.boolean(),
+      deletionGraceDays: z.number().int().min(1).max(90),
+      deletedDocumentDays: z.number().int().min(1).max(365),
+      noticeDaysBefore: z.array(z.number().int().min(1).max(90)).max(4),
+    }),
+    default: { purgeLapsedAccounts: true, deletionGraceDays: 30, deletedDocumentDays: 30, noticeDaysBefore: [30, 7] },
+  },
+  "support.assistant": {
+    label: "Help assistant",
+    description: "AI help assistant that answers only from published product articles and verified regulatory articles. Needs AI_PROVIDER configured.",
+    schema: z.object({
+      enabled: z.boolean(),
+      dailyLimitPerOrg: z.number().int().min(0).max(1000),
+      maxArticles: z.number().int().min(1).max(10),
+    }),
+    default: { enabled: true, dailyLimitPerOrg: 30, maxArticles: 5 },
   },
 } as const;
 

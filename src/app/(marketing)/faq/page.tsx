@@ -5,7 +5,7 @@ import { listPublishedFaqs } from "@/server/modules/catalog";
 import { EmptyState } from "@/components/ui/empty-state";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "FAQ", description: "Answers to common questions about TruckPilot, the free assessment, billing and security.", alternates: { canonical: "/faq" } };
+export const metadata: Metadata = { title: "FAQ", description: "Answers to common questions about TruckPilot Pro, the free assessment, billing and security.", alternates: { canonical: "/faq" } };
 
 const TOPIC_LABELS: Record<string, string> = { general: "General", assessment: "Free assessment", billing: "Billing", security: "Security & privacy" };
 

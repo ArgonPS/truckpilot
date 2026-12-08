@@ -49,9 +49,7 @@ test.describe("free assessment funnel", () => {
     await next(page);
 
     await answerRemainingSteps(page);
-    // Optional services step.
-    await expect(page.getByRole("heading", { name: "Anything you need help with?" })).toBeVisible();
-    await next(page);
+    // No services step: TruckPilot Pro is self-service.
 
     await page.waitForURL(/\/assessment\/results\//);
     await expect(page.getByRole("heading", { level: 1, name: /Your compliance assessment for Example Freight Lines LLC/ })).toBeVisible();

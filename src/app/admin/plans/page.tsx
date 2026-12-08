@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireStaff } from "@/server/auth/session";
 import { listPlansForAdmin } from "@/server/modules/admin";
 import { PageHeader } from "@/components/app/page-header";
-import { PlanForm } from "./plan-form";
+import { NewPlanForm, PlanForm } from "./plan-form";
 
 export const metadata: Metadata = { title: "Plans & pricing" };
 
@@ -16,6 +16,7 @@ export default async function PlansPage() {
         {plans.map((p) => (
           <PlanForm key={p.id} plan={{ ...p, subscriberCount: p._count.subscriptions }} />
         ))}
+        <NewPlanForm />
       </div>
     </>
   );

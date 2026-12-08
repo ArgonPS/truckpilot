@@ -8,15 +8,14 @@ import { CtaBanner, FeatureGrid, Section, SectionHeading } from "@/components/ma
 import { DotLookupForm } from "@/components/marketing/dot-lookup-form";
 import { DashboardPreview } from "@/components/marketing/dashboard-preview";
 import { PricingTable } from "@/components/marketing/pricing-table";
-import { ServicesGrid } from "@/components/marketing/services-grid";
 import { FaqList } from "@/components/marketing/faq-list";
-import { listPublicServices, listPublishedFaqs, listVisiblePlans } from "@/server/modules/catalog";
+import { listPublishedFaqs, listVisiblePlans } from "@/server/modules/catalog";
 import { brand } from "@/config/brand";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [plans, services, faqs] = await Promise.all([listVisiblePlans(), listPublicServices(), listPublishedFaqs()]);
+  const [plans, faqs] = await Promise.all([listVisiblePlans(), listPublishedFaqs()]);
 
   return (
     <>
@@ -72,14 +71,14 @@ export default async function HomePage() {
         <FeatureGrid
           features={[
             { icon: ClipboardCheckIcon, title: "Compliance Center", body: "A personalized task list built from your operating profile, with due dates, instructions and source references." },
-            { icon: SearchIcon, title: "DOT record monitoring", body: "See your public carrier information, when it was retrieved, and get notified about changes." },
+            { icon: SearchIcon, title: "USDOT lookup", body: "Start from your public carrier information, with its source and the date it was retrieved." },
             { icon: UsersIcon, title: "Driver management", body: "Driver profiles, license and medical certificate dates, training and qualification checklists." },
             { icon: TruckIcon, title: "Vehicle management", body: "Registrations, inspections, maintenance history and reminders for every unit." },
             { icon: FolderLockIcon, title: "Secure document vault", body: "Private, encrypted storage with expiration tracking and version history." },
             { icon: BellIcon, title: "Automated reminders", body: "Email reminders on a configurable schedule, starting up to 90 days out." },
-            { icon: ShieldCheckIcon, title: "Safety Audit Center", body: "A readiness checklist and exportable document package for audit preparation." },
-            { icon: GraduationCapIcon, title: "Training Academy", body: "Plain-English courses with quizzes, progress tracking and completion certificates." },
-            { icon: LayersIcon, title: "Services marketplace", body: "Optional professional help, priced upfront, with government fees always shown separately." },
+            { icon: ShieldCheckIcon, title: "Audit preparation", body: "A checklist built from your own records and a downloadable, organized document package." },
+            { icon: GraduationCapIcon, title: "Training Academy", body: "Self-paced courses with quizzes, progress tracking and completion records for your team." },
+            { icon: LayersIcon, title: "Templates and help center", body: "Printable forms and logs, searchable how-to articles and an AI assistant that answers from them." },
           ]}
         />
       </Section>
@@ -91,7 +90,7 @@ export default async function HomePage() {
           {[
             ["Look up your company", "Enter your USDOT number to pull available public carrier information, or enter details manually."],
             ["Answer a few questions", "Tell us how you operate so we can tailor your checklist."],
-            ["Get your free assessment", "See obligations that may apply, what's missing and what needs professional review."],
+            ["Get your free assessment", "See what may apply to your operation and which records to organize first."],
             ["Stay on top of it", "Subscribe to track tasks, documents and deadlines with automatic reminders."],
           ].map(([t, b], i) => (
             <li key={t} className="relative rounded-xl border bg-card p-6">
@@ -109,12 +108,17 @@ export default async function HomePage() {
         <PricingTable plans={plans} />
       </Section>
 
-      {/* 8. Professional services */}
+      {/* 8. Self-service */}
       <Section>
-        <SectionHeading eyebrow="Services" title="Need a hand? Add professional help." intro="One-time services, no subscription required. Our fees are private service fees; any government fees are separate and shown upfront." />
-        <ServicesGrid services={services} limit={4} />
-        <div className="mt-8 text-center">
-          <Button variant="outline" asChild><Link href="/services">See all services</Link></Button>
+        <SectionHeading eyebrow="Self-service" title="Software that does the busywork" intro="TruckPilot Pro is software you run yourself. There are no consultants or agents involved, which keeps it affordable and available any time." />
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
+          {[
+            ["Automatic tasks and reminders", "Add a driver or a truck and the related deadlines appear on your list, with emails before they're due."],
+            ["Faster document filing", "Upload a scan and, if you turn it on, AI suggests the document type and expiration date for you to confirm."],
+            ["Answers when you need them", "Search the help center or ask the assistant. If it can't answer from our reviewed articles, it says so and helps you open a ticket."],
+          ].map(([t, b]) => (
+            <div key={t} className="rounded-xl border bg-card p-6"><h3 className="font-semibold text-primary">{t}</h3><p className="mt-2 text-sm text-muted-foreground">{b}</p></div>
+          ))}
         </div>
       </Section>
 

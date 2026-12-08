@@ -27,7 +27,7 @@ export function LandingTemplate({ page, faqs }: { page: LandingPage; faqs: { id:
         </div>
       </Section>
       <Section muted>
-        <SectionHeading eyebrow="How TruckPilot helps" title="Built for the way you work" />
+        <SectionHeading eyebrow="How TruckPilot Pro helps" title="Built for the way you work" />
         <FeatureGrid columns={2} features={page.features.map((f) => ({ ...f, icon: ICONS[f.icon] }))} />
       </Section>
       <Section>

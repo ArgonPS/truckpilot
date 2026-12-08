@@ -100,7 +100,9 @@ All endpoints are idempotent and require `Authorization: Bearer $CRON_SECRET`.
 |---|---|---|
 | Compliance: regenerate recurring tasks, flag overdue items, send due reminder emails | `POST /api/cron/daily-compliance` | Daily 06:00 |
 | Document scanning (process pending scans, GuardDuty tags or clamd) | `POST /api/cron/scan-documents` | Every 5 minutes |
-| Billing reconciliation with Stripe | `POST /api/cron/reconcile-billing` | Daily 03:00 |
+| Billing reconciliation with Stripe, then fleet-size add-on sync | `POST /api/cron/reconcile-billing` | Daily 03:00 |
+| AI document suggestions for opted-in companies (after a clean scan) | `POST /api/cron/document-ai` | Every 5 minutes |
+| Retention: purge deleted documents, deletion notices, scheduled and retention-expired deletions | `POST /api/cron/retention` | Daily 04:00 |
 | Onboarding recovery email (consented, once) | `POST /api/cron/onboarding-recovery` | Hourly |
 | Carrier census import | ECS RunTask `tasks` image, command `pnpm carriers:import --url … --mode full` | Weekly, Sunday 02:00 |
 

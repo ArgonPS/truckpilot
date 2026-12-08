@@ -1,3 +1,4 @@
+import { FEATURE_BY_KEY } from "@/config/features";
 import "server-only";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
@@ -132,12 +133,16 @@ export const planUpdateSchema = z.object({
   includedDrivers: z.coerce.number().int().min(0).max(1000),
   extraVehicleCents: cents,
   extraDriverCents: cents,
-  featureBullets: z.array(z.string().trim().min(1).max(120)).max(20),
+  maxVehicles: z.coerce.number().int().min(1).max(100000).nullable().optional(),
+  maxDrivers: z.coerce.number().int().min(1).max(100000).nullable().optional(),
+  features: z.array(z.string()).max(50).refine((keys) => keys.every((k) => FEATURE_BY_KEY.has(k)), "Unknown feature"),
   isPurchasable: z.boolean(),
   isVisible: z.boolean(),
   highlight: z.boolean(),
   stripeMonthlyPriceId: z.string().trim().regex(/^price_[A-Za-z0-9]+$/, "Stripe price IDs start with price_").nullable().optional(),
   stripeAnnualPriceId: z.string().trim().regex(/^price_[A-Za-z0-9]+$/, "Stripe price IDs start with price_").nullable().optional(),
+  stripeExtraVehiclePriceId: z.string().trim().regex(/^price_[A-Za-z0-9]+$/, "Stripe price IDs start with price_").nullable().optional(),
+  stripeExtraDriverPriceId: z.string().trim().regex(/^price_[A-Za-z0-9]+$/, "Stripe price IDs start with price_").nullable().optional(),
 });
 export type PlanUpdateInput = z.infer<typeof planUpdateSchema>;
 
@@ -148,11 +153,14 @@ export async function listPlansForAdmin(staff: StaffContext) {
 
 export async function updatePlan(staff: StaffContext, input: PlanUpdateInput, meta: Meta = {}) {
   assertStaff(staff, "admin:plans:manage");
-  const { id, ...data } = planUpdateSchema.parse(input);
+  const { id, features, ...data } = planUpdateSchema.parse(input);
   return db.$transaction(async (tx) => {
-    const before = await tx.subscriptionPlan.findUniqueOrThrow({ where: { id } });
+    const before = await tx.subscriptionPlan.findUniqueOrThrow({ where: { id }, include: { entitlements: true } });
     const after = await tx.subscriptionPlan.update({ where: { id }, data });
+    const beforeFeatures = before.entitlements.filter((e) => e.enabled && FEATURE_BY_KEY.has(e.key)).map((e) => e.key).sort();
+    await setPlanFeatures(tx, id, features);
     const changed = Object.keys(data).filter((k) => JSON.stringify(before[k as keyof typeof before]) !== JSON.stringify(after[k as keyof typeof after]));
+    if (JSON.stringify(beforeFeatures) !== JSON.stringify([...features].sort())) changed.push("features");
     await writeAuditLog(
       {
         actorId: staff.userId, actorRole: staff.platformRole, action: "admin.plan.update", targetType: "subscription_plan", targetId: id,
@@ -162,6 +170,37 @@ export async function updatePlan(staff: StaffContext, input: PlanUpdateInput, me
       tx,
     );
     return after;
+  });
+}
+
+/** Catalogue features are exactly the selected ones; other entitlement keys (limits) are left alone. */
+async function setPlanFeatures(tx: Prisma.TransactionClient, planId: string, features: string[]) {
+  const catalogKeys = [...FEATURE_BY_KEY.keys()];
+  await tx.planEntitlement.deleteMany({ where: { planId, key: { in: catalogKeys.filter((k) => !features.includes(k)) } } });
+  for (const key of features) {
+    await tx.planEntitlement.upsert({ where: { planId_key: { planId, key } }, update: { enabled: true }, create: { planId, key } });
+  }
+}
+
+export const planCreateSchema = z.object({
+  key: z.string().trim().regex(/^[a-z][a-z0-9_]{1,30}$/, "Lowercase letters, digits and underscores"),
+  name: z.string().trim().min(2).max(60),
+  monthlyPriceCents: cents,
+  includedVehicles: z.coerce.number().int().min(0).max(1000),
+  includedDrivers: z.coerce.number().int().min(0).max(1000),
+});
+
+/** New tiers start hidden and not purchasable, so they can be configured before going live. */
+export async function createPlan(staff: StaffContext, input: z.input<typeof planCreateSchema>, meta: Meta = {}) {
+  assertStaff(staff, "admin:plans:manage");
+  const data = planCreateSchema.parse(input);
+  return db.$transaction(async (tx) => {
+    if (await tx.subscriptionPlan.findUnique({ where: { key: data.key } })) throw new Error("A plan with that key already exists.");
+    const max = await tx.subscriptionPlan.aggregate({ _max: { sortOrder: true } });
+    const plan = await tx.subscriptionPlan.create({ data: { ...data, isPurchasable: false, isVisible: false, sortOrder: (max._max.sortOrder ?? 0) + 1 } });
+    await setPlanFeatures(tx, plan.id, ["feature.dashboard"]);
+    await writeAuditLog({ actorId: staff.userId, actorRole: staff.platformRole, action: "admin.plan.create", targetType: "subscription_plan", targetId: plan.id, metadata: { key: data.key, monthlyPriceCents: data.monthlyPriceCents }, ...meta }, tx);
+    return plan;
   });
 }
 

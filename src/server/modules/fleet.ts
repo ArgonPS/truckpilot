@@ -1,4 +1,5 @@
 import "server-only";
+import { assertCanAddUnit, FleetLimitError, syncFleetUsageQuietly } from "@/server/modules/fleet-billing";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db/client";
@@ -7,8 +8,6 @@ import type { TenantContext } from "@/server/auth/session";
 import { assertCanWrite, driverScope, NotFoundError, vehicleScope } from "@/server/modules/scope";
 import { syncTasksQuietly } from "@/server/compliance/engine";
 import { parseIsoDate } from "@/lib/compliance/dates";
-import { getSetting } from "@/server/settings";
-import { getEntitlements } from "@/server/modules/billing";
 
 const optText = (max: number) => z.string().trim().max(max).optional().transform((v) => (v ? v : null));
 const optDate = z.string().trim().optional().transform((v, c) => {
@@ -70,21 +69,9 @@ export async function getDriver(ctx: TenantContext, id: string) {
 }
 
 async function fleetLimitCheck(ctx: TenantContext, kind: "drivers" | "vehicles") {
-  const { fleetLimitMode } = await getSetting("billing.access");
-  if (fleetLimitMode !== "enforce") return;
-  const e = await getEntitlements(ctx.organizationId);
-  const count = kind === "drivers"
-    ? await db.driver.count({ where: { organizationId: ctx.organizationId, status: "ACTIVE" } })
-    : await db.vehicle.count({ where: { organizationId: ctx.organizationId, status: { in: ["ACTIVE", "OUT_OF_SERVICE"] } } });
-  const limit = kind === "drivers" ? e.includedDrivers : e.includedVehicles;
-  if (count >= limit) throw new FleetLimitError(kind, limit);
+  await assertCanAddUnit(ctx.organizationId, kind);
 }
-export class FleetLimitError extends Error {
-  constructor(readonly kind: string, readonly limit: number) {
-    super(`Your plan includes ${limit} active ${kind}. Contact support to add more.`);
-    this.name = "FleetLimitError";
-  }
-}
+export { FleetLimitError };
 
 export async function createDriver(ctx: TenantContext, input: DriverInput) {
   await assertCanWrite(ctx, "drivers:write", "feature.fleet");
@@ -96,6 +83,7 @@ export async function createDriver(ctx: TenantContext, input: DriverInput) {
     return d;
   });
   await syncTasksQuietly(ctx.organizationId);
+  await syncFleetUsageQuietly(ctx.organizationId);
   return driver;
 }
 
@@ -120,6 +108,7 @@ export async function setDriverStatus(ctx: TenantContext, id: string, status: "A
     await writeAuditLog({ actorId: ctx.userId, organizationId: ctx.organizationId, action: `driver.${status.toLowerCase()}`, targetType: "driver", targetId: id }, tx);
   });
   await syncTasksQuietly(ctx.organizationId);
+  await syncFleetUsageQuietly(ctx.organizationId);
 }
 
 // ── Vehicles and trailers ─────────────────────────────────────────────
@@ -186,6 +175,7 @@ export async function createVehicle(ctx: TenantContext, input: VehicleInput) {
       return v;
     });
     await syncTasksQuietly(ctx.organizationId);
+  await syncFleetUsageQuietly(ctx.organizationId);
     return v;
   } catch (err) {
     if (vinConflict(err)) throw new DuplicateVinError();
@@ -219,6 +209,7 @@ export async function setVehicleStatus(ctx: TenantContext, id: string, status: "
     await writeAuditLog({ actorId: ctx.userId, organizationId: ctx.organizationId, action: `vehicle.${status.toLowerCase()}`, targetType: "vehicle", targetId: id }, tx);
   });
   await syncTasksQuietly(ctx.organizationId);
+  await syncFleetUsageQuietly(ctx.organizationId);
 }
 
 export async function assignDriver(ctx: TenantContext, vehicleId: string, driverId: string | null) {

@@ -1,4 +1,4 @@
-# CLAUDE.md — TruckPilot
+# CLAUDE.md — TruckPilot Pro
 
 Trucking compliance SaaS (modular monolith). Product source of truth: `docs/PRODUCT_SPEC.md`
 (digest of the owner's spec). Read `docs/ARCHITECTURE.md` before structural changes.

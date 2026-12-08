@@ -19,7 +19,7 @@ test.describe("Google Ads landing pages", () => {
   }
   test("services page says managed services aren't offered", async ({ page }) => {
     await page.goto("/lp/trucking-compliance-services");
-    await expect(page.getByTestId("lp-note")).toContainText("don't currently offer");
+    await expect(page.getByTestId("lp-note")).toContainText("self-service software");
   });
 });
 

@@ -9,6 +9,7 @@ const tabs = [
   { href: "/app/settings/notifications", label: "Notifications" },
   { href: "/app/settings/team", label: "Team" },
   { href: "/app/settings/security", label: "Security" },
+  { href: "/app/settings/data", label: "Data & privacy" },
 ];
 
 export function SettingsTabs() {

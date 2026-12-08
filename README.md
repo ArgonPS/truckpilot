@@ -1,4 +1,4 @@
-# TruckPilot
+# TruckPilot Pro
 
 Subscription compliance platform for U.S. owner-operators and small trucking fleets:
 DOT obligations, drivers, vehicles, documents, deadlines, training and professional services.
@@ -9,8 +9,8 @@ DOT obligations, drivers, vehicles, documents, deadlines, training and professio
 ## Quick start
 
 ```bash
-pnpm install
 cp .env.example .env               # set BETTER_AUTH_SECRET (openssl rand -base64 32)
+pnpm install                       # also generates the Prisma client (needs .env)
 docker compose up -d db            # PostgreSQL 16 (also creates truckpilot_test)
 pnpm db:deploy && pnpm db:seed     # migrations + synthetic seed data
 pnpm dev                           # http://localhost:3000
@@ -28,7 +28,7 @@ Demo logins (password `DemoPass!2026`, synthetic data, local only):
 | owner2@example.com | Owner, Sample Regional Transport (Starter) |
 | admin@example.com | Super administrator |
 | support@example.com | Support agent |
-| specialist@example.com | Compliance specialist |
+| reviewer@example.com | Content reviewer (courses, templates, help articles) |
 
 Mock USDOT numbers: `1000001`–`1000004` (found, labelled TEST DATA), `1000999` (simulated outage),
 anything else (not found). Verification and reset emails print to the dev server console and to
@@ -56,4 +56,4 @@ anything else (not found). Verification and reset emails print to the dev server
 - `docs/ROADMAP.md` — phases and owner dependencies
 - `CLAUDE.md` — conventions for AI-assisted development
 
-TruckPilot is an independent private company, not affiliated with the DOT or FMCSA.
+TruckPilot Pro is an independent private company, not affiliated with the DOT or FMCSA.

@@ -3,9 +3,14 @@
 The full specification supplied by the product owner is the source of truth; this file is a
 section-by-section digest for engineers. Section numbers match the original.
 
-**1. Overview.** TruckPilot (working name; branding configurable in `src/config/brand.ts`) is a
+> **Revision 2026-12-08 (Phase 4).** TruckPilot Pro is a fully automated, self-service SaaS. There are
+> no compliance specialists, no individual manual document reviews and no managed compliance plan or
+> one-time professional services. Where the sections below mention them, this revision wins. Revenue
+> is subscriptions (configurable tiers, per-unit extra vehicles/drivers) plus partner referrals.
+
+**1. Overview.** TruckPilot Pro (working name; branding configurable in `src/config/brand.ts`) is a
 subscription trucking-compliance SaaS for US owner-operators and small/medium carriers: FMCSA/DOT
-obligations, documents, deadlines, drivers, vehicles, education and paid services.
+obligations, documents, deadlines, drivers, vehicles, education and partner offers.
 
 **2. Objectives.** Google Ads + SEO acquisition, convert to monthly subscribers, automated
 onboarding/assessments, low ops overhead, one-time services and affiliate revenue, multi-tenant
@@ -14,10 +19,10 @@ scale, fully remote operation, real retention value.
 **3. Audience.** Independent drivers, owner-operators with authority, new carriers, fleets of 1–10
 and 10–50. Start with general freight carriers. Must be very easy to use.
 
-**4. Revenue.** Starter $29, Professional $79, Managed $149 per month (one vehicle included; extra
+**4. Revenue.** Starter $29 and Professional $79 per month (Managed removed in Phase 4) (one vehicle included; extra
 vehicles/drivers configurable). All pricing, features, limits, intervals, discounts and promos are
-admin-configurable. Managed is **not purchasable** until staff/partners exist. One-time services
-marketplace (example prices $59–$299, configurable). Private fees must be clearly separate from
+admin-configurable. ~~Managed plan~~ removed. ~~One-time services
+marketplace~~ disabled (example prices $59–$299, configurable). Private fees must be clearly separate from
 government fees; disclose where the official service is free.
 
 **5. Roles.** Owner, fleet manager (no billing unless granted), driver, compliance specialist,

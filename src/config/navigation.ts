@@ -12,13 +12,13 @@ export const marketingNav = [
     ],
   },
   { href: "/pricing", label: "Pricing" },
-  { href: "/services", label: "Services" },
-  { href: "/resources", label: "Resources" },
+  { href: "/partners", label: "Partners" },
+  { href: "/help-center", label: "Help center" },
 ] as const;
 
 export const footerNav = [
-  { title: "Product", links: [["/features", "Features"], ["/pricing", "Pricing"], ["/dot-lookup", "USDOT lookup"], ["/assessment", "Free assessment"], ["/services", "Services"]] },
+  { title: "Product", links: [["/features", "Features"], ["/pricing", "Pricing"], ["/dot-lookup", "USDOT lookup"], ["/assessment", "Free assessment"], ["/partners", "Partner offers"]] },
   { title: "Solutions", links: [["/owner-operators", "Owner-operators"], ["/small-fleets", "Small fleets"], ["/new-trucking-companies", "New companies"], ["/safety-audit-preparation", "Audit preparation"], ["/driver-qualification-files", "DQ files"], ["/dot-compliance-training", "Training"]] },
-  { title: "Company", links: [["/about", "About"], ["/contact", "Contact"], ["/faq", "FAQ"], ["/resources", "Resources"]] },
+  { title: "Company", links: [["/about", "About"], ["/contact", "Contact"], ["/faq", "FAQ"], ["/help-center", "Help center"], ["/resources", "Resources"]] },
   { title: "Legal", links: [["/terms", "Terms of service"], ["/privacy", "Privacy policy"], ["/refund-policy", "Refund & cancellation"]] },
 ] as const;

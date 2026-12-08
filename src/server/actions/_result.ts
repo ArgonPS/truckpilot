@@ -6,7 +6,7 @@ import { logger } from "@/lib/logger";
 
 export type ActionState = { ok: boolean; message?: string; errors?: Record<string, string>; id?: string };
 
-const KNOWN = new Set(["NotFoundError", "TaskError", "UploadError", "FleetLimitError", "DuplicateVinError", "RuleWorkflowError", "NotDownloadableError", "SupportError"]);
+const KNOWN = new Set(["NotFoundError", "TaskError", "UploadError", "FleetLimitError", "DuplicateVinError", "RuleWorkflowError", "NotDownloadableError", "SupportError", "AcademyError", "AuditPrepError", "TemplateError", "PartnerError", "AiError", "RetentionError", "TeamError", "ImportError", "KnowledgeError"]);
 
 /** Maps domain errors to a form result; unexpected errors are logged and shown generically. */
 export function toActionError(err: unknown): ActionState {

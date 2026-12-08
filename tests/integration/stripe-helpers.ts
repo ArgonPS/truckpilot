@@ -29,6 +29,10 @@ export class FakePaymentProvider implements PaymentProvider {
   async setCancelAtPeriodEnd(id: string, cancel: boolean, key: string) {
     this.log("setCancelAtPeriodEnd", id, cancel, key);
   }
+  async setAddOnQuantities(id: string, items: { priceId: string; itemId: string | null; quantity: number }[], key: string) {
+    this.log("setAddOnQuantities", id, items, key);
+    return Object.fromEntries(items.map((i) => [i.priceId, i.itemId ?? `si_${i.priceId}`]));
+  }
   async changeSubscriptionPrice(id: string, price: string, key: string) {
     this.log("changeSubscriptionPrice", id, price, key);
   }

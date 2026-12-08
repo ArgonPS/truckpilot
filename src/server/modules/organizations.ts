@@ -80,7 +80,7 @@ export async function getOrganizationOverview(ctx: TenantContext) {
   const scoped = (perm: "tasks:read" | "documents:read") => (ctx.permissions.has(perm) || ctx.driverId ? subjectScope(ctx, perm) : none);
   const taskWhere = scoped("tasks:read");
   const docWhere = { ...scoped("documents:read"), deletedAt: null };
-  const [org, activeDrivers, activeVehicles, tasks, upcoming, docsAttention, documents, activity, subscription, specialist] = await Promise.all([
+  const [org, activeDrivers, activeVehicles, tasks, upcoming, docsAttention, documents, activity, subscription, trainingDue] = await Promise.all([
     db.organization.findUniqueOrThrow({ where: { id: orgId }, include: { carrierProfile: true } }),
     ctx.permissions.has("drivers:read") ? db.driver.count({ where: { ...driverScope(ctx), status: "ACTIVE" } }) : Promise.resolve(0),
     ctx.permissions.has("vehicles:read") ? db.vehicle.count({ where: { ...vehicleScope(ctx), status: "ACTIVE" } }) : Promise.resolve(0),
@@ -105,13 +105,13 @@ export async function getOrganizationOverview(ctx: TenantContext) {
       where: { organizationId: orgId, status: { in: ["ACTIVE", "TRIALING", "PAST_DUE"] } },
       include: { plan: { select: { name: true, key: true } } },
     }),
-    db.specialistAssignment.findFirst({
-      where: { organizationId: orgId, endsAt: null },
-      include: { specialist: { include: { user: { select: { name: true } } } } },
+    // Courses assigned to this user that they haven't completed yet.
+    db.courseAssignment.count({
+      where: { organizationId: orgId, userId: ctx.userId, course: { status: "PUBLISHED", progress: { none: { userId: ctx.userId, organizationId: orgId, completedAt: { not: null } } } } },
     }),
   ]);
   const overdue = tasks.filter((t) => t.status === "OVERDUE").length;
-  return { org, activeDrivers, activeVehicles, taskStatuses: tasks.map((t) => t.status), upcoming, overdue, docsAttention, documents, activity, subscription, specialist };
+  return { org, activeDrivers, activeVehicles, taskStatuses: tasks.map((t) => t.status), upcoming, overdue, docsAttention, documents, activity, subscription, trainingDue };
 }
 
 // ── Team management ──────────────────────────────────────────────

@@ -2,9 +2,9 @@
  * Paid-search (Google Ads) landing pages, served at /lp/<slug>. Each page matches one ad group's
  * keywords. Rules for this copy:
  *  - describe only features that exist in the product today;
- *  - never advertise professional/managed services while they are unavailable;
+ *  - TruckPilot Pro is self-service software: never advertise professional or managed services;
  *  - no urgency tactics, guarantees, fabricated stats, reviews or badges;
- *  - never imply TruckPilot is, or is endorsed by, a government agency.
+ *  - never imply TruckPilot Pro is, or is endorsed by, a government agency.
  */
 import type { IconKey } from "./landing-pages";
 
@@ -35,6 +35,9 @@ const COMMON_FEATURES = {
   tasks: { icon: "clipboard", title: "Task list and calendar", body: "See what's due, assign it, attach evidence and mark it done. Repeating tasks schedule themselves." },
   reports: { icon: "chart", title: "Reports and exports", body: "A printable summary of what's done and what's coming up, and CSV exports of all your records." },
   dq: { icon: "file", title: "Driver qualification file checklist", body: "Track the records many carriers keep for each driver and see at a glance what's on file. Professional plan and above." },
+  audit: { icon: "clipboard", title: "Audit preparation workspace", body: "A checklist generated from your drivers, vehicles and documents, and a one-click ZIP of your current records with an index. Professional plan and above." },
+  academy: { icon: "graduation", title: "Training academy", body: "Short self-paced courses with quizzes. Assign them to drivers and see who has finished." },
+  templates: { icon: "file", title: "Printable templates", body: "Forms and logs, such as a driver application and a vehicle maintenance log, to adapt for your company." },
 } as const;
 
 export const AD_LANDING_PAGES: Record<string, AdLandingPage> = {
@@ -45,7 +48,7 @@ export const AD_LANDING_PAGES: Record<string, AdLandingPage> = {
     metaDescription: "Track driver, vehicle and company deadlines, store documents securely and get reminders before things expire. Start with a free assessment.",
     eyebrow: "DOT compliance software",
     headline: "Keep your DOT paperwork organized and your renewals on time.",
-    subhead: "TruckPilot is simple software for owner-operators and small fleets: one place for your drivers, trucks, documents and deadlines, with reminders before anything expires.",
+    subhead: "TruckPilot Pro is simple software for owner-operators and small fleets: one place for your drivers, trucks, documents and deadlines, with reminders before anything expires.",
     bullets: ["Reminders before licenses, medical cards, registrations and inspections expire", "Private, malware-scanned document storage", "Plans from a single truck upward, cancel anytime"],
     features: [COMMON_FEATURES.reminders, COMMON_FEATURES.vault, COMMON_FEATURES.drivers, COMMON_FEATURES.vehicles, COMMON_FEATURES.tasks, COMMON_FEATURES.reports],
     howTitle: "How it works",
@@ -56,8 +59,8 @@ export const AD_LANDING_PAGES: Record<string, AdLandingPage> = {
     ],
     plans: ["starter", "professional"],
     faqs: [
-      { q: "Is TruckPilot a government website?", a: "No. TruckPilot is an independent software company. We're not affiliated with FMCSA, USDOT or any government agency, and official filings are made directly with those agencies." },
-      { q: "Does TruckPilot tell me I'm compliant?", a: "No. TruckPilot shows how complete your own checklist and records are. That's organizational readiness, not a verified determination of regulatory compliance." },
+      { q: "Is TruckPilot Pro a government website?", a: "No. TruckPilot Pro is an independent software company. We're not affiliated with FMCSA, USDOT or any government agency, and official filings are made directly with those agencies." },
+      { q: "Does TruckPilot Pro tell me I'm compliant?", a: "No. TruckPilot Pro shows how complete your own checklist and records are. That's organizational readiness, not a verified determination of regulatory compliance." },
       { q: "Can I cancel?", a: "Yes, anytime from Billing. Cancellation takes effect at the end of the paid period, and you can still view and export your records for the retention period described in our privacy policy." },
     ],
   },
@@ -68,21 +71,21 @@ export const AD_LANDING_PAGES: Record<string, AdLandingPage> = {
     metaDescription: "Do-it-yourself compliance management software for owner-operators and small fleets: reminders, document storage, driver and vehicle records.",
     eyebrow: "Trucking compliance management",
     headline: "Manage your trucking compliance yourself, without the spreadsheets.",
-    subhead: "TruckPilot gives you the tools to stay on top of your own compliance work: reminders, a secure document vault and clear task lists for your drivers and trucks.",
+    subhead: "TruckPilot Pro gives you the tools to stay on top of your own compliance work: reminders, a secure document vault and clear task lists for your drivers and trucks.",
     bullets: ["Software you use yourself, on your phone or computer", "Reminders and a calendar built from your own records", "Transparent monthly pricing"],
     features: [COMMON_FEATURES.tasks, COMMON_FEATURES.reminders, COMMON_FEATURES.vault, COMMON_FEATURES.dq, COMMON_FEATURES.vehicles, COMMON_FEATURES.reports],
     howTitle: "What you get today",
     steps: [
       { title: "A free preliminary assessment", body: "A personalized list of topics to look into, based on your answers. Informational, not legal advice." },
       { title: "A compliance workspace", body: "Drivers, vehicles, documents, tasks and reminders in one account." },
-      { title: "Help using the software", body: "Our support team answers questions about your account and the product by email." },
+      { title: "Help using the software", body: "A searchable help center, an AI assistant that answers from it, and email support for account questions." },
     ],
     plans: ["starter", "professional"],
-    note: "TruckPilot is software. We don't currently offer done-for-you filing, consulting or managed compliance services. If we add them, they'll be listed with their prices before you buy anything.",
+    note: "TruckPilot Pro is self-service software. We don't offer done-for-you filing, consulting or managed compliance services, and no specialist will be assigned to your account.",
     faqs: [
-      { q: "Will you file paperwork for me?", a: "Not at this time. TruckPilot helps you organize and track your own compliance work. Many filings can be made directly with the agency at little or no cost." },
+      { q: "Will you file paperwork for me?", a: "No. TruckPilot Pro helps you organize and track your own compliance work. Many filings can be made directly with the agency at little or no cost." },
       { q: "Do I need to be an expert to use it?", a: "No. Each task explains what it's about in plain language and links to the official source where one applies." },
-      { q: "Is TruckPilot affiliated with the government?", a: "No. TruckPilot is an independent company, not a government agency." },
+      { q: "Is TruckPilot Pro affiliated with the government?", a: "No. TruckPilot Pro is an independent company, not a government agency." },
     ],
   },
   "owner-operator-compliance": {
@@ -91,8 +94,8 @@ export const AD_LANDING_PAGES: Record<string, AdLandingPage> = {
     metaTitle: "Owner-operator compliance tracking",
     metaDescription: "One dashboard for your authority paperwork, truck, documents and renewal dates. Built for one-truck operations. Free assessment.",
     eyebrow: "For owner-operators",
-    headline: "You run the truck. Let TruckPilot track the paperwork.",
-    subhead: "Medical card, CDL, registration, inspection, insurance: TruckPilot keeps every date and document together and reminds you before anything lapses.",
+    headline: "You run the truck. Let TruckPilot Pro track the paperwork.",
+    subhead: "Medical card, CDL, registration, inspection, insurance: TruckPilot Pro keeps every date and document together and reminds you before anything lapses.",
     bullets: ["Built for one truck, priced for one truck", "Snap a photo of a document and it's stored securely", "Reminders by email, with a once-a-day summary"],
     features: [COMMON_FEATURES.reminders, COMMON_FEATURES.vault, COMMON_FEATURES.vehicles, COMMON_FEATURES.tasks],
     howTitle: "Set up in an afternoon",
@@ -115,22 +118,22 @@ export const AD_LANDING_PAGES: Record<string, AdLandingPage> = {
     metaDescription: "New carrier? Organize the driver, vehicle and company records you'll want on hand, track deadlines and keep documents in one place.",
     eyebrow: "For new carriers",
     headline: "New authority? Get your records organized before your safety audit.",
-    subhead: "FMCSA's New Entrant Safety Assurance Program generally includes a safety audit during a new carrier's first 12 months. TruckPilot helps you keep the records you'll want ready organized and up to date.",
+    subhead: "FMCSA's New Entrant Safety Assurance Program generally includes a safety audit during a new carrier's first 12 months. TruckPilot Pro helps you keep the records you'll want ready organized and up to date.",
     bullets: ["Keep driver, vehicle and company documents in one place", "Track renewal and review dates with reminders", "Print a summary of what's on file"],
-    features: [COMMON_FEATURES.dq, COMMON_FEATURES.vault, COMMON_FEATURES.vehicles, COMMON_FEATURES.reports],
-    howTitle: "How TruckPilot helps",
+    features: [COMMON_FEATURES.audit, COMMON_FEATURES.dq, COMMON_FEATURES.vault, COMMON_FEATURES.vehicles, COMMON_FEATURES.academy, COMMON_FEATURES.reports],
+    howTitle: "How TruckPilot Pro helps",
     steps: [
       { title: "Free assessment", body: "Answer questions about your operation to see preliminary topics new carriers often review." },
       { title: "Organize your files", body: "Upload driver files, vehicle records and company documents, each with its own checklist." },
       { title: "Review your report", body: "See what's on file, what's missing and what's coming due." },
     ],
     plans: ["professional", "starter"],
-    note: "TruckPilot organizes records; it doesn't conduct, predict or guarantee the outcome of any audit, and we don't currently offer audit preparation consulting. For FMCSA's own guidance, see the official New Entrant program page.",
+    note: "TruckPilot Pro organizes records; it doesn't conduct, predict or guarantee the outcome of any audit, and we don't offer audit consulting. For FMCSA's own guidance, see the official New Entrant program page.",
     official: { label: "FMCSA: New Entrant Safety Assurance Program", href: "https://www.fmcsa.dot.gov/safety/new-entrant-safety-assurance-program" },
     faqs: [
-      { q: "Will TruckPilot make sure I pass?", a: "No one can promise that. TruckPilot helps you keep records organized and dates on track; what an auditor reviews and decides is up to FMCSA." },
-      { q: "When is my audit?", a: "FMCSA schedules it and will contact you. TruckPilot doesn't know or predict your audit date." },
-      { q: "Is TruckPilot part of FMCSA?", a: "No. TruckPilot is an independent company, not a government agency." },
+      { q: "Will TruckPilot Pro make sure I pass?", a: "No one can promise that. TruckPilot Pro helps you keep records organized and dates on track; what an auditor reviews and decides is up to FMCSA." },
+      { q: "When is my audit?", a: "FMCSA schedules it and will contact you. TruckPilot Pro doesn't know or predict your audit date." },
+      { q: "Is TruckPilot Pro part of FMCSA?", a: "No. TruckPilot Pro is an independent company, not a government agency." },
     ],
   },
   "driver-qualification-files": {
@@ -189,7 +192,7 @@ export const AD_LANDING_PAGES: Record<string, AdLandingPage> = {
     headline: "Get a trucking compliance checklist that fits how you operate.",
     subhead: "Which items apply depends on things like where you drive, what you haul and how heavy your vehicles are. Our free assessment asks those questions and gives you a preliminary list to review.",
     bullets: ["Free, about five minutes, no credit card", "Personalized to your answers, with links to official sources", "Turn it into reminders and a task list if you subscribe"],
-    features: [COMMON_FEATURES.tasks, COMMON_FEATURES.reminders, COMMON_FEATURES.vault, COMMON_FEATURES.reports],
+    features: [COMMON_FEATURES.tasks, COMMON_FEATURES.reminders, COMMON_FEATURES.vault, COMMON_FEATURES.templates, COMMON_FEATURES.reports],
     howTitle: "Topics carriers commonly review",
     steps: [
       { title: "Company registration and authority", body: "Keeping USDOT registration details current and, for many for-hire carriers, operating authority and insurance filings." },
@@ -202,19 +205,11 @@ export const AD_LANDING_PAGES: Record<string, AdLandingPage> = {
     faqs: [
       { q: "Is the checklist really free?", a: "Yes. The assessment and its preliminary results are free. A subscription is only needed to track items, store documents and receive reminders." },
       { q: "Is the checklist legal advice?", a: "No. It's an informational starting point. For legal advice about your situation, consult a qualified professional." },
-      { q: "Who makes TruckPilot?", a: "TruckPilot is an independent software company. We're not a government agency." },
+      { q: "Who makes TruckPilot Pro?", a: "TruckPilot Pro is an independent software company. We're not a government agency." },
     ],
   },
 };
 
 /** Plan entitlements that correspond to features available in the product today (shown on ad pages). */
-export const BUILT_FEATURE_LABELS: Record<string, string> = {
-  "feature.fleet": "Driver, truck and trailer records",
-  "feature.documents": "Secure document vault",
-  "feature.reminders": "Expiration reminders by email",
-  "feature.checklist": "Task list and compliance calendar",
-  "feature.dashboard": "Dashboard, reports and CSV exports",
-  "feature.dq_files": "Driver qualification file checklist",
-};
 
 export const AD_LANDING_SLUGS = Object.keys(AD_LANDING_PAGES);

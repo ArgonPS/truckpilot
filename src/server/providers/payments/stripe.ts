@@ -13,7 +13,7 @@ export class StripePaymentProvider implements PaymentProvider {
 
   constructor(secretKey: string, private readonly webhookSecret: string | undefined, client?: Stripe) {
     this.livemode = /^(sk|rk)_live_/.test(secretKey);
-    this.stripe = client ?? new Stripe(secretKey, { maxNetworkRetries: 2, timeout: 20_000, appInfo: { name: "TruckPilot" } });
+    this.stripe = client ?? new Stripe(secretKey, { maxNetworkRetries: 2, timeout: 20_000, appInfo: { name: "TruckPilot Pro" } });
   }
 
   async createSubscriptionCheckout(i: SubscriptionCheckoutInput) {
@@ -75,6 +75,17 @@ export class StripePaymentProvider implements PaymentProvider {
       { items: [{ id: item.id, price: newPriceId }], proration_behavior: "create_prorations", cancel_at_period_end: false },
       { idempotencyKey },
     );
+  }
+
+  async setAddOnQuantities(subscriptionId: string, items: { priceId: string; itemId: string | null; quantity: number }[], idempotencyKey: string) {
+    const sub = await this.stripe.subscriptions.update(
+      subscriptionId,
+      { items: items.map((i) => (i.itemId ? { id: i.itemId, quantity: i.quantity } : { price: i.priceId, quantity: i.quantity })), proration_behavior: "create_prorations" },
+      { idempotencyKey },
+    );
+    const out: Record<string, string> = {};
+    for (const it of sub.items.data) out[it.price.id] = it.id;
+    return out;
   }
 
   async createRefund(i: { paymentIntentId: string; amountCents: number; idempotencyKey: string; metadata: Record<string, string> }) {

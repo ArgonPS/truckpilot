@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import {
-  BookOpenIcon, BuildingIcon, CalendarDaysIcon, ClipboardCheckIcon, CreditCardIcon, FolderLockIcon, HandshakeIcon, LayoutDashboardIcon,
+  BookOpenIcon, BuildingIcon, CalendarDaysIcon, FileTextIcon, ClipboardCheckIcon, CreditCardIcon, FolderLockIcon, HandshakeIcon, LayoutDashboardIcon,
   LifeBuoyIcon, MessageSquareIcon, BarChart3Icon, PanelLeftCloseIcon, PanelLeftOpenIcon, RadarIcon, SettingsIcon, ShieldCheckIcon, ShoppingBagIcon, TruckIcon, UsersIcon,
 } from "lucide-react";
 import type { AppNavIcon, AppNavItem } from "@/config/app-navigation";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 const ICONS: Record<AppNavIcon, typeof UsersIcon> = {
   overview: LayoutDashboardIcon, compliance: ClipboardCheckIcon, drivers: UsersIcon, vehicles: TruckIcon, documents: FolderLockIcon,
   calendar: CalendarDaysIcon, monitoring: RadarIcon, audit: ShieldCheckIcon, academy: BookOpenIcon, services: ShoppingBagIcon,
-  partners: HandshakeIcon, messages: MessageSquareIcon, billing: CreditCardIcon, settings: SettingsIcon, help: LifeBuoyIcon, reports: BarChart3Icon,
+  partners: HandshakeIcon, messages: MessageSquareIcon, billing: CreditCardIcon, settings: SettingsIcon, help: LifeBuoyIcon, reports: BarChart3Icon, templates: FileTextIcon,
 };
 
 export function SidebarNav({ items, collapsed = false, onNavigate }: { items: AppNavItem[]; collapsed?: boolean; onNavigate?: () => void }) {

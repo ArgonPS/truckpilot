@@ -26,7 +26,7 @@ export default async function DriversPage({ searchParams }: PageProps<"/app/driv
   const canAdd = ctx.permissions.has("drivers:write") && ent.access.canWrite && ent.features.has("feature.fleet");
   return (
     <>
-      <PageHeader title="Drivers" description="License and medical certificate dates, record reviews and each driver's qualification file." actions={canAdd && <Button variant="accent" asChild><Link href="/app/drivers/new"><PlusIcon /> Add driver</Link></Button>} />
+      <PageHeader title="Drivers" description="License and medical certificate dates, record reviews and each driver's qualification file." actions={canAdd && <><Button variant="outline" asChild><Link href="/app/import?kind=drivers">Import from CSV</Link></Button><Button variant="accent" asChild><Link href="/app/drivers/new"><PlusIcon /> Add driver</Link></Button></>} />
       <form className="mb-4 flex flex-col gap-2 sm:flex-row" role="search" aria-label="Filter drivers">
         <div className="relative flex-1">
           <SearchIcon className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />

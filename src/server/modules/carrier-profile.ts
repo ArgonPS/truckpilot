@@ -29,7 +29,7 @@ export interface ProfileChange { field: ProfileField; label: string; current: st
  */
 export async function checkPublicRecord(ctx: TenantContext) {
   assertPermission(ctx, "org:update");
-  await assertEntitlement(ctx.organizationId, "feature.dot_monitoring");
+  await assertEntitlement(ctx.organizationId, "feature.public_record");
   const profile = await db.carrierProfile.findUnique({ where: { organizationId: ctx.organizationId } });
   const usdot = profile?.usdotNumber ?? (await db.organization.findUniqueOrThrow({ where: { id: ctx.organizationId } })).usdotNumber;
   if (!usdot) return { status: "no_usdot" as const };
@@ -53,7 +53,7 @@ export async function checkPublicRecord(ctx: TenantContext) {
 /** Applies selected public-record values after the customer reviewed them. Audited, never silent. */
 export async function applyPublicValues(ctx: TenantContext, snapshotId: string, fields: string[]) {
   assertPermission(ctx, "org:update");
-  await assertEntitlement(ctx.organizationId, "feature.dot_monitoring");
+  await assertEntitlement(ctx.organizationId, "feature.public_record");
   const profile = await db.carrierProfile.findUnique({ where: { organizationId: ctx.organizationId } });
   if (!profile) throw new Error("No company profile");
   const snap = await db.carrierDataSnapshot.findUnique({ where: { id: snapshotId } });

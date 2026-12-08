@@ -37,7 +37,7 @@ export default async function TicketPage({ params, searchParams }: PageProps<"/a
           return (
             <Card key={m.id} className={cn(fromStaff && "border-accent/40 bg-accent-soft/40")}>
               <CardContent className="pt-4 text-sm">
-                <p className="mb-1 text-xs text-muted-foreground">{fromStaff ? "TruckPilot support" : m.author?.name ?? "You"} · {formatDate(m.createdAt, { dateStyle: "medium", timeStyle: "short" })}</p>
+                <p className="mb-1 text-xs text-muted-foreground">{fromStaff ? "TruckPilot Pro support" : m.author?.name ?? "You"} · {formatDate(m.createdAt, { dateStyle: "medium", timeStyle: "short" })}</p>
                 <p className="whitespace-pre-line">{m.body}</p>
               </CardContent>
             </Card>

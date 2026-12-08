@@ -71,16 +71,40 @@ Ordered to reach paying customers fastest (spec §28) while keeping each phase s
   UI for fleet-manager driver/vehicle scoping, data export self-service.
 - Uploads go through the app server (validated and scanned there), not direct presigned S3 uploads.
 
-## Phase 4 — Retention and monetization
-Training academy (CMS, quizzes, certificates) · services marketplace checkout + order workflow · affiliate marketplace with tracking · business analytics (MRR, churn, LTV, ROAS).
+## Revised business model (owner decision, 2026-12-08)
+TruckPilot Pro is a fully automated, self-service SaaS. Dedicated compliance specialists, individual
+manual document reviews and managed compliance subscriptions are **removed from the roadmap**. The
+Managed plan is deleted (or hidden if it ever had subscribers), the services catalogue is disabled and
+its pages redirect to /features, and the old Specialist tables are dormant.
 
-## Phase 5 — Managed compliance
-Specialist console and assignments · document reviews · audit preparation packages (export) ·
-partner fulfilment · monthly compliance reports.
+## Phase 4 — Self-service automation (done on branch `phase-4`)
+- [x] Rebrand to TruckPilot Pro; intended production domain truckpilotpro.com
+- [x] Pricing generated from the feature catalogue (`src/config/features.ts`): plans can only advertise
+      features that exist; admin creates tiers, sets limits, per-unit prices and features
+- [x] Training academy: 6 seeded courses, lessons, quizzes, progress, completion records with public
+      verification, course assignment and team progress; admin course editor
+- [x] Audit preparation workspace: auto-evaluated checklist (company, per-vehicle, per-driver DQ items),
+      manual overrides with notes, ZIP package with INDEX.csv
+- [x] Downloadable PDF templates (structured JSON rendered with pdf-lib), admin editor
+- [x] AI document suggestions (category, title, expiration) — owner opt-in, confirmed by a person
+- [x] Partner marketplace (insurance, factoring, fuel cards, ELD, drug testing): click tracking with
+      opaque tokens, authenticated idempotent postbacks, manual statement entry, legal-review gate
+- [x] Guided setup checklist; CSV import for drivers and vehicles
+- [x] Help center (Postgres full-text search) and AI help assistant answering only from published
+      product articles and verified regulatory articles, with escalation to a ticket
+- [x] Fleet-size enforcement and per-unit Stripe add-on quantities synced on change and daily
+- [x] Automated retention: deleted-document purge, deletion notices, purge after read-only retention,
+      owner self-service export and scheduled deletion
+- [x] Fleet manager access UI: role, extra grants, driver/vehicle limits
+
+## Phase 5 — Scale and growth
+Business analytics (MRR, churn, LTV, ROAS) · usage-based upsell prompts · SMS reminders (consent) ·
+PWA/offline driver uploads · direct-to-S3 uploads · Postgres RLS · advanced carrier monitoring
+(change alerts from FMCSA data) · more courses once reviewed.
 
 ## Phase 6 — Advanced automation
-AI document extraction (human-confirmed) · advanced carrier monitoring · AI help assistant (grounded,
-escalates) · SMS (consent) · PWA · advanced marketing analytics.
+Driver self-onboarding links · e-signature for templates · ELD integrations · automated retention
+analytics · multilingual content.
 
 ## Dependencies that block launch (owner actions)
 
@@ -92,6 +116,6 @@ escalates) · SMS (consent) · PWA · advanced marketing analytics.
 | AWS account (ECS, RDS, S3, SES, WAF) | Hosting | You |
 | Malware scanning choice (GuardDuty or ClamAV) | Document uploads | You (infra) |
 | Domain + brand name confirmation | Marketing, email | You |
-| Compliance professional | Rule validation, course review, managed services | You |
+| Compliance professional | Rule validation, course review, verifying regulatory help articles | You |
 | Attorney review | Terms, privacy, refund policy, disclaimers, affiliate/insurance referral rules | You |
 | Google Ads / GA4 / GTM accounts | Conversion tracking | You |

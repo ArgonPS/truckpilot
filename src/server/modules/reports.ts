@@ -10,7 +10,7 @@ import { getSetting } from "@/server/settings";
 
 /**
  * Basic compliance reports. Figures describe checklist completion and the records the customer keeps
- * in TruckPilot. They are not a safety rating, an audit result or a statement of legal compliance.
+ * in TruckPilot Pro. They are not a safety rating, an audit result or a statement of legal compliance.
  * Reports and exports stay available in read-only accounts so customers can retrieve their records.
  */
 export async function getComplianceReport(ctx: TenantContext, now = new Date()) {

@@ -29,7 +29,7 @@ test.describe("registration and onboarding", () => {
     await expect(page.getByRole("heading", { level: 1, name: "E2E Hauling LLC" })).toBeVisible();
     // On a fresh database the USDOT number is attached; if an earlier run already claimed it, the
     // ownership-conflict notice is shown instead (one live organization per USDOT number).
-    await expect(page.getByText(/USDOT 1000002|already linked to another TruckPilot account/).first()).toBeVisible();
+    await expect(page.getByText(/USDOT 1000002|already linked to another TruckPilot Pro account/).first()).toBeVisible();
     // Before a payment is confirmed the account is read-only and points to plans.
     await expect(page.getByTestId("access-banner")).toContainText("Choose a plan");
     await page.goto("/app/drivers");

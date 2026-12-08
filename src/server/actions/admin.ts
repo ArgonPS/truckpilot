@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getRequestMeta, requireStaff } from "@/server/auth/session";
-import { setCustomerSuspended, updatePlan, updateService, planUpdateSchema, serviceUpdateSchema } from "@/server/modules/admin";
+import { createPlan, planCreateSchema, setCustomerSuspended, updatePlan, updateService, planUpdateSchema, serviceUpdateSchema } from "@/server/modules/admin";
 import { parseDollarsToCents } from "@/lib/format";
 
 export type AdminFormState = { ok: boolean; message?: string; errors?: Record<string, string> };
@@ -23,10 +23,13 @@ export async function updatePlanAction(_prev: AdminFormState, fd: FormData): Pro
     monthlyPriceCents: dollars(fd.get("monthlyPrice")), annualPriceCents: dollars(fd.get("annualPrice")), weeklyPriceCents: dollars(fd.get("weeklyPrice")),
     includedVehicles: fd.get("includedVehicles"), includedDrivers: fd.get("includedDrivers"),
     extraVehicleCents: dollars(fd.get("extraVehiclePrice")) ?? 0, extraDriverCents: dollars(fd.get("extraDriverPrice")) ?? 0,
-    featureBullets: String(fd.get("featureBullets") ?? "").split("\n").map((s) => s.trim()).filter(Boolean),
+    maxVehicles: String(fd.get("maxVehicles") ?? "").trim() || null, maxDrivers: String(fd.get("maxDrivers") ?? "").trim() || null,
+    features: fd.getAll("features").map(String),
     isPurchasable: fd.get("isPurchasable") === "on", isVisible: fd.get("isVisible") === "on", highlight: fd.get("highlight") === "on",
     stripeMonthlyPriceId: String(fd.get("stripeMonthlyPriceId") ?? "").trim() || null,
     stripeAnnualPriceId: String(fd.get("stripeAnnualPriceId") ?? "").trim() || null,
+    stripeExtraVehiclePriceId: String(fd.get("stripeExtraVehiclePriceId") ?? "").trim() || null,
+    stripeExtraDriverPriceId: String(fd.get("stripeExtraDriverPriceId") ?? "").trim() || null,
   };
   const parsed = planUpdateSchema.safeParse(input);
   if (!parsed.success) return { ok: false, errors: errorsOf(parsed.error.issues), message: "Please fix the highlighted fields." };
@@ -34,6 +37,22 @@ export async function updatePlanAction(_prev: AdminFormState, fd: FormData): Pro
   revalidatePath("/admin/plans");
   revalidatePath("/pricing");
   return { ok: true, message: "Plan saved. Changes apply to new purchases; existing subscriptions keep their agreed price." };
+}
+
+export async function createPlanAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const staff = await requireStaff("admin:plans:manage");
+  const parsed = planCreateSchema.safeParse({
+    key: fd.get("key"), name: fd.get("name"), monthlyPriceCents: dollars(fd.get("monthlyPrice")),
+    includedVehicles: fd.get("includedVehicles"), includedDrivers: fd.get("includedDrivers"),
+  });
+  if (!parsed.success) return { ok: false, errors: errorsOf(parsed.error.issues), message: "Please fix the highlighted fields." };
+  try {
+    await createPlan(staff, parsed.data, await getRequestMeta());
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Could not create the plan." };
+  }
+  revalidatePath("/admin/plans");
+  return { ok: true, message: "Plan created (hidden and not purchasable). Configure it below, then publish it." };
 }
 
 export async function updateServiceAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
