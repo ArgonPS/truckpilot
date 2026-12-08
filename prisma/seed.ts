@@ -44,7 +44,7 @@ async function seedRbac() {
 async function seedPlans() {
   // Self-service tiers. Prices, limits and features are defaults only: they are edited in Admin → Plans.
   // featureBullets is legacy; pricing pages generate the list from entitlements (src/config/features.ts).
-  const starter = ["feature.dashboard", "feature.checklist", "feature.reminders", "feature.fleet", "feature.documents", "feature.academy", "feature.templates", "feature.ai_support", "support.email"];
+  const starter = ["feature.dashboard", "feature.checklist", "feature.reminders", "feature.fleet", "feature.documents", "feature.academy", "feature.templates", "feature.public_record", "feature.ai_support", "support.email"];
   const plans = [
     {
       key: "starter", name: "Starter", tagline: "For owner-operators getting organized", monthlyPriceCents: 2900, annualPriceCents: 29000, sortOrder: 1,

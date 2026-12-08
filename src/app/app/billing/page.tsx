@@ -63,7 +63,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/bill
                   <div key={k}>
                     <p className="font-medium capitalize">{k}: {u.count} active{cap !== null ? ` of ${cap} allowed` : ""}</p>
                     <p className="text-xs text-muted-foreground">
-                      {u.included} included{u.billable ? `, then ${formatCents(u.unitCents)} each per billing period` : ""}.
+                      {u.included} included{u.billable ? `, then ${formatCents(u.unitCents)}/mo each` : ""}.
                       {u.extras > 0 && ` ${u.extras} extra ${u.extras === 1 ? k.slice(0, -1) : k} billed.`}
                       {!u.billable && cap !== null && u.count > cap && " You're over your plan's limit. Upgrade to keep adding."}
                     </p>

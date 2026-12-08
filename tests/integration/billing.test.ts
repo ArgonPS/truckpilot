@@ -99,7 +99,7 @@ describe("webhooks", () => {
     const sub = await db.subscription.findUniqueOrThrow({ where: { id: t.local.id } });
     expect(sub.status).toBe("ACTIVE");
     expect(sub.stripeSubscriptionId).toBe(t.stripeSub);
-    expect((await getEntitlements(t.org.id)).features.has("feature.dot_monitoring")).toBe(true);
+    expect((await getEntitlements(t.org.id)).features.has("feature.public_record")).toBe(true);
     const txn = await db.paymentTransaction.findUniqueOrThrow({ where: { stripeInvoiceId: invId } });
     expect(txn).toMatchObject({ status: "SUCCEEDED", amountCents: 2900, stripePaymentIntentId: `pi_for_${invId}`, livemode: false });
     expect(await db.invoice.count({ where: { stripeInvoiceId: invId, status: "PAID" } })).toBe(1);

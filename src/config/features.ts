@@ -16,6 +16,7 @@ export const FEATURE_CATALOG: FeatureDefinition[] = [
   { key: "feature.reminders", label: "Automated email reminders", description: "Due and overdue reminders on a schedule you control." },
   { key: "feature.fleet", label: "Driver, truck and trailer records", description: "Licenses, medical cards, maintenance and inspection history." },
   { key: "feature.documents", label: "Secure document vault", description: "Encrypted storage, malware scanning, versions, previews and expiration tracking." },
+  { key: "feature.public_record", label: "Public record check", description: "Compare your company profile with FMCSA public data on demand and choose which changes to apply." },
   { key: "feature.dq_files", label: "Driver qualification file checklist", description: "Per-driver checklist with an upload for each item." },
   { key: "feature.academy", label: "Training academy", description: "Self-paced courses with quizzes, progress tracking and completion records." },
   { key: "feature.templates", label: "Downloadable document templates", description: "Printable forms and logs you can adapt for your company." },

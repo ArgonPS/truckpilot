@@ -48,8 +48,9 @@ describe("administrative permissions and auditing", () => {
     await expect(db.auditLog.delete({ where: { id: entry.id } })).rejects.toThrow();
   });
 
-  it("the managed plan is seeded as not purchasable", async () => {
-    expect((await db.subscriptionPlan.findUniqueOrThrow({ where: { key: "managed" } })).isPurchasable).toBe(false);
+  it("the managed plan is removed (or hidden if it ever had subscribers)", async () => {
+    const managed = await db.subscriptionPlan.findUnique({ where: { key: "managed" } });
+    expect(managed === null || (!managed.isPurchasable && !managed.isVisible)).toBe(true);
   });
 
   it("all seeded compliance rules are inactive and pending professional review", async () => {

@@ -28,8 +28,9 @@ type Sub = NonNullable<Awaited<ReturnType<typeof liveSubscription>>>;
 export function fleetPlans(sub: Sub): { vehicles: FleetPlan; drivers: FleetPlan } {
   const p = sub.plan;
   return {
-    vehicles: { included: p.includedVehicles, max: p.maxVehicles, billable: !!p.stripeExtraVehiclePriceId && p.extraVehicleCents > 0, granted: p.stripeExtraVehiclePriceId ? 0 : sub.extraVehicles },
-    drivers: { included: p.includedDrivers, max: p.maxDrivers, billable: !!p.stripeExtraDriverPriceId && p.extraDriverCents > 0, granted: p.stripeExtraDriverPriceId ? 0 : sub.extraDrivers },
+    // A plan "sells" extra units when it has a per-unit price. Stripe quantities sync once the price ID is set.
+    vehicles: { included: p.includedVehicles, max: p.maxVehicles, billable: p.extraVehicleCents > 0, granted: p.extraVehicleCents > 0 ? 0 : sub.extraVehicles },
+    drivers: { included: p.includedDrivers, max: p.maxDrivers, billable: p.extraDriverCents > 0, granted: p.extraDriverCents > 0 ? 0 : sub.extraDrivers },
   };
 }
 
@@ -68,7 +69,14 @@ export async function assertCanAddUnit(orgId: string, kind: "drivers" | "vehicle
 export async function syncFleetUsage(orgId: string) {
   const sub = await liveSubscription(orgId);
   if (!sub?.stripeSubscriptionId) return { skipped: "no_subscription" as const };
-  const plans = fleetPlans(sub);
+  const base = fleetPlans(sub);
+  const plans = {
+    vehicles: { ...base.vehicles, billable: base.vehicles.billable && !!sub.plan.stripeExtraVehiclePriceId },
+    drivers: { ...base.drivers, billable: base.drivers.billable && !!sub.plan.stripeExtraDriverPriceId },
+  };
+  if ((base.vehicles.billable && !plans.vehicles.billable) || (base.drivers.billable && !plans.drivers.billable)) {
+    logger.warn("billing.extra_price_id_missing", { planKey: sub.plan.key });
+  }
   if (!plans.vehicles.billable && !plans.drivers.billable) return { skipped: "not_billable" as const };
   const counts = await countActive(orgId);
   const want = { vehicles: billableExtras(plans.vehicles, counts.vehicles), drivers: billableExtras(plans.drivers, counts.drivers) };
