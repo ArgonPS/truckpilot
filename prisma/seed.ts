@@ -132,6 +132,8 @@ async function seedContent() {
     { slug: "sample-insurance-partner", name: "Sample Insurance Partner", category: "Commercial trucking insurance", requiresLicensedReferral: true },
     { slug: "sample-factoring-partner", name: "Sample Factoring Partner", category: "Freight factoring", requiresLicensedReferral: false },
     { slug: "sample-eld-partner", name: "Sample ELD Partner", category: "Electronic logging devices", requiresLicensedReferral: false },
+    { slug: "sample-fuel-card-partner", name: "Sample Fuel Card Partner", category: "Fuel cards", requiresLicensedReferral: false },
+    { slug: "sample-drug-testing-partner", name: "Sample Drug Testing Partner", category: "Drug and alcohol testing", requiresLicensedReferral: false },
   ];
   for (const [i, p] of partners.entries()) {
     await db.affiliatePartner.upsert({
