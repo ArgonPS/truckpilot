@@ -9,8 +9,8 @@ DOT obligations, drivers, vehicles, documents, deadlines, training and professio
 ## Quick start
 
 ```bash
-pnpm install
 cp .env.example .env               # set BETTER_AUTH_SECRET (openssl rand -base64 32)
+pnpm install                       # also generates the Prisma client (needs .env)
 docker compose up -d db            # PostgreSQL 16 (also creates truckpilot_test)
 pnpm db:deploy && pnpm db:seed     # migrations + synthetic seed data
 pnpm dev                           # http://localhost:3000
