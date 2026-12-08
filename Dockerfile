@@ -52,7 +52,8 @@ RUN apt-get update -y && apt-get install -y --no-install-recommends openssl && r
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 HOME=/tmp CHECKPOINT_DISABLE=1 \
     PATH=/app/node_modules/.bin:$PATH
 RUN cp -r .next/static .next/standalone/.next/static && cp -r public .next/standalone/public \
-  && useradd --system --uid 1001 nextjs && chown -R nextjs /app/.next/standalone
+  && useradd --system --uid 1001 nextjs \
+  && chown -R nextjs /app/node_modules/.pnpm/@prisma+engines@* /app/.next/standalone
 USER nextjs
 EXPOSE 3000
 CMD ["node", ".next/standalone/server.js"]
