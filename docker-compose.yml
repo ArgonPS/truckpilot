@@ -1,0 +1,16 @@
+# Local development services only. Not a production deployment.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: truckpilot
+      POSTGRES_PASSWORD: truckpilot
+      POSTGRES_DB: truckpilot
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data, ./scripts/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U truckpilot"]
+      interval: 5s
+      retries: 10
+volumes:
+  pgdata:

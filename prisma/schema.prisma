@@ -1,0 +1,1755 @@
+// TruckPilot database schema
+// Conventions:
+// - UUID primary keys, snake_case table/column names via @@map/@map.
+// - Every tenant-owned record carries organization_id and is queried only
+//   through the tenant-scoped data access layer (src/server/db/tenant.ts).
+// - Money is stored in integer cents (USD) to avoid floating point error.
+// - Explicit lifecycle states via enums; soft archive via archived_at.
+// See docs/DATABASE.md for the entity overview.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────────────────────
+// Enums
+// ─────────────────────────────────────────────────────────────
+
+enum PlatformRole {
+  NONE
+  SUPPORT_AGENT
+  COMPLIANCE_SPECIALIST
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum RoleScope {
+  ORGANIZATION
+  PLATFORM
+}
+
+enum OrganizationStatus {
+  ONBOARDING
+  ACTIVE
+  PAST_DUE
+  SUSPENDED
+  CANCELLED
+}
+
+enum MemberStatus {
+  INVITED
+  ACTIVE
+  REVOKED
+}
+
+enum CarrierOperation {
+  INTERSTATE
+  INTRASTATE_HAZMAT
+  INTRASTATE_NON_HAZMAT
+  UNKNOWN
+}
+
+enum DataProvenance {
+  PUBLIC_RECORD
+  CUSTOMER_PROVIDED
+  REQUIRES_REVIEW
+}
+
+enum DriverStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum EmploymentStatus {
+  EMPLOYEE
+  OWNER_OPERATOR
+  CONTRACTOR
+  TERMINATED
+}
+
+enum VehicleType {
+  TRACTOR
+  STRAIGHT_TRUCK
+  TRAILER
+  OTHER
+}
+
+enum VehicleStatus {
+  ACTIVE
+  OUT_OF_SERVICE
+  SOLD
+  ARCHIVED
+}
+
+enum DocumentCategory {
+  CDL
+  MEDICAL_CERTIFICATE
+  DRIVER_QUALIFICATION
+  VEHICLE_REGISTRATION
+  INSURANCE
+  INSPECTION_REPORT
+  MAINTENANCE_RECORD
+  OPERATING_AUTHORITY
+  TAX_REGISTRATION
+  SAFETY_AUDIT
+  TRAINING_CERTIFICATE
+  GENERAL
+}
+
+enum DocumentStatus {
+  PENDING_SCAN
+  ACTIVE
+  QUARANTINED
+  ARCHIVED
+  DELETED
+}
+
+enum ScanStatus {
+  PENDING
+  CLEAN
+  INFECTED
+  FAILED
+}
+
+enum ReviewStatus {
+  REQUESTED
+  IN_REVIEW
+  APPROVED
+  CHANGES_REQUESTED
+  REJECTED
+}
+
+enum RuleReviewStatus {
+  DRAFT
+  PENDING_PROFESSIONAL_REVIEW
+  APPROVED
+  RETIRED
+}
+
+enum TaskStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  AWAITING_DOCUMENTATION
+  AWAITING_CUSTOMER_CONFIRMATION
+  UNDER_PROFESSIONAL_REVIEW
+  COMPLETED
+  OVERDUE
+  NOT_APPLICABLE
+  APPLICABILITY_UNKNOWN
+}
+
+enum TaskSubjectType {
+  ORGANIZATION
+  DRIVER
+  VEHICLE
+}
+
+enum AuditPrepStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  READY_FOR_REVIEW
+  REVIEWED
+  ARCHIVED
+}
+
+enum ContentStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum LessonType {
+  TEXT
+  VIDEO
+  RESOURCE
+}
+
+enum BillingInterval {
+  WEEK
+  MONTH
+  YEAR
+}
+
+enum SubscriptionStatus {
+  INCOMPLETE
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  UNPAID
+  PAUSED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  DISPUTED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  OPEN
+  PAID
+  VOID
+  UNCOLLECTIBLE
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELED
+}
+
+enum ServiceAvailability {
+  AVAILABLE
+  COMING_SOON
+  DISABLED
+}
+
+enum ServiceOrderStatus {
+  PAYMENT_PENDING
+  ORDER_RECEIVED
+  AWAITING_CUSTOMER_INFORMATION
+  UNDER_REVIEW
+  IN_PROGRESS
+  SUBMITTED_BY_AUTHORIZED_PROVIDER
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum TicketStatus {
+  OPEN
+  PENDING_CUSTOMER
+  PENDING_STAFF
+  ESCALATED
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum NotificationChannel {
+  EMAIL
+  IN_APP
+  SMS
+}
+
+enum NotificationDeliveryStatus {
+  QUEUED
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum AffiliateConversionStatus {
+  REFERRED
+  CONFIRMED
+  REJECTED
+}
+
+enum PayoutStatus {
+  UNPAID
+  PENDING
+  PAID
+  VOID
+}
+
+enum ConsentType {
+  TERMS_OF_SERVICE
+  PRIVACY_POLICY
+  RECURRING_PAYMENT_AUTHORIZATION
+  MARKETING_EMAIL
+  SMS
+  ANALYTICS_COOKIES
+  PARTNER_DATA_SHARING
+}
+
+enum WebhookStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+  IGNORED
+}
+
+// ─────────────────────────────────────────────────────────────
+// Identity & authentication (shape required by Better Auth)
+// ─────────────────────────────────────────────────────────────
+
+model User {
+  id               String       @id @default(uuid()) @db.Uuid
+  name             String
+  email            String       @unique
+  emailVerified    Boolean      @default(false) @map("email_verified")
+  image            String?
+  phone            String?
+  platformRole     PlatformRole @default(NONE) @map("platform_role")
+  status           UserStatus   @default(ACTIVE)
+  twoFactorEnabled Boolean      @default(false) @map("two_factor_enabled")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  sessions           Session[]
+  accounts           Account[]
+  twoFactors         TwoFactor[]
+  memberships        OrganizationMember[]
+  specialistProfile  Specialist?
+  taskComments       TaskComment[]
+  assignedTasks      ComplianceTask[]     @relation("TaskAssignee")
+  uploadedDocuments  Document[]           @relation("DocumentUploader")
+  uploadedVersions   DocumentVersion[]
+  documentReviews    DocumentReview[]     @relation("DocumentReviewer")
+  supportMessages    SupportMessage[]
+  assignedTickets    SupportTicket[]      @relation("TicketAssignee")
+  createdTickets     SupportTicket[]      @relation("TicketCreator")
+  notifications      Notification[]
+  notificationPrefs  NotificationPreference[]
+  consentRecords     ConsentRecord[]
+  auditLogs          AuditLog[]
+  quizAttempts       QuizAttempt[]
+  courseProgress     CourseProgress[]
+  certificates       Certificate[]
+  invitationsSent    OrganizationMember[] @relation("MemberInviter")
+  paymentAuthorizations PaymentAuthorization[]
+  ruleVersionsAuthored ComplianceRuleVersion[]
+
+  @@map("users")
+}
+
+model Session {
+  id                   String    @id @default(uuid()) @db.Uuid
+  userId               String    @map("user_id") @db.Uuid
+  token                String    @unique
+  expiresAt            DateTime  @map("expires_at")
+  ipAddress            String?   @map("ip_address")
+  userAgent            String?   @map("user_agent")
+  activeOrganizationId String?   @map("active_organization_id") @db.Uuid
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id @default(uuid()) @db.Uuid
+  userId                String    @map("user_id") @db.Uuid
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at")
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+model TwoFactor {
+  id          String  @id @default(uuid()) @db.Uuid
+  userId      String  @map("user_id") @db.Uuid
+  secret      String
+  backupCodes String  @map("backup_codes")
+  verified    Boolean @default(true)
+  failedVerificationCount Int       @default(0) @map("failed_verification_count")
+  lockedUntil             DateTime? @map("locked_until")
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([secret])
+  @@map("two_factors")
+}
+
+model RateLimit {
+  id          String @id @default(uuid()) @db.Uuid
+  key         String @unique
+  count       Int
+  lastRequest BigInt @map("last_request")
+
+  @@map("rate_limits")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Authorization
+// ─────────────────────────────────────────────────────────────
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique // e.g. org.owner, platform.super_admin
+  name        String
+  description String?
+  scope       RoleScope
+  isSystem    Boolean          @default(true) @map("is_system")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  permissions RolePermission[]
+  members     OrganizationMember[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique // e.g. drivers:write
+  description String
+  scope       RoleScope
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String     @map("role_id") @db.Uuid
+  permissionId String     @map("permission_id") @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Tenancy
+// ─────────────────────────────────────────────────────────────
+
+model Organization {
+  id              String             @id @default(uuid()) @db.Uuid
+  name            String
+  slug            String             @unique
+  status          OrganizationStatus @default(ONBOARDING)
+  usdotNumber     String?            @map("usdot_number")
+  mcNumber        String?            @map("mc_number")
+  phone           String?
+  addressLine1    String?            @map("address_line1")
+  addressLine2    String?            @map("address_line2")
+  city            String?
+  state           String?
+  postalCode      String?            @map("postal_code")
+  timezone        String             @default("America/Chicago")
+  stripeCustomerId String?           @unique @map("stripe_customer_id")
+  suspendedAt     DateTime?          @map("suspended_at")
+  suspendedReason String?            @map("suspended_reason")
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+  deletedAt       DateTime?          @map("deleted_at")
+
+  members              OrganizationMember[]
+  carrierProfile       CarrierProfile?
+  onboardingResponses  OnboardingResponse[]
+  drivers              Driver[]
+  vehicles             Vehicle[]
+  driverVehicleAssignments DriverVehicleAssignment[]
+  documents            Document[]
+  complianceTasks      ComplianceTask[]
+  assessments          ComplianceAssessment[]
+  inspectionRecords    InspectionRecord[]
+  maintenanceRecords   MaintenanceRecord[]
+  auditPreparations    AuditPreparation[]
+  courseProgress       CourseProgress[]
+  certificates         Certificate[]
+  subscriptions        Subscription[]
+  paymentTransactions  PaymentTransaction[]
+  paymentAuthorizations PaymentAuthorization[]
+  invoices             Invoice[]
+  refunds              Refund[]
+  serviceOrders        ServiceOrder[]
+  specialistAssignments SpecialistAssignment[]
+  supportTickets       SupportTicket[]
+  notifications        Notification[]
+  affiliateClicks      AffiliateClick[]
+  affiliateConversions AffiliateConversion[]
+  marketingAttributions MarketingAttribution[]
+  consentRecords       ConsentRecord[]
+  auditLogs            AuditLog[]
+
+  @@index([usdotNumber])
+  @@index([status])
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id               String       @id @default(uuid()) @db.Uuid
+  organizationId   String       @map("organization_id") @db.Uuid
+  userId           String?      @map("user_id") @db.Uuid
+  roleId           String       @map("role_id") @db.Uuid
+  status           MemberStatus @default(ACTIVE)
+  // Explicit grants beyond the role, e.g. "billing:read" for a fleet manager.
+  extraPermissions String[]     @default([]) @map("extra_permissions")
+  inviteEmail      String?      @map("invite_email")
+  inviteTokenHash  String?      @unique @map("invite_token_hash")
+  inviteExpiresAt  DateTime?    @map("invite_expires_at")
+  invitedById      String?      @map("invited_by_id") @db.Uuid
+  driverId         String?      @unique @map("driver_id") @db.Uuid
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+  revokedAt        DateTime?    @map("revoked_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         Role         @relation(fields: [roleId], references: [id])
+  invitedBy    User?        @relation("MemberInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+  driver       Driver?      @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  // Fleet managers can be limited to specific drivers/vehicles.
+  scopedDriverIds  String[] @default([]) @map("scoped_driver_ids") @db.Uuid
+  scopedVehicleIds String[] @default([]) @map("scoped_vehicle_ids") @db.Uuid
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@index([organizationId, status])
+  @@map("organization_members")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Carrier data (FMCSA)
+// ─────────────────────────────────────────────────────────────
+
+model CarrierProfile {
+  id                  String           @id @default(uuid()) @db.Uuid
+  organizationId      String           @unique @map("organization_id") @db.Uuid
+  usdotNumber         String?          @map("usdot_number")
+  legalName           String?          @map("legal_name")
+  dbaName             String?          @map("dba_name")
+  mcNumber            String?          @map("mc_number")
+  carrierOperation    CarrierOperation @default(UNKNOWN) @map("carrier_operation")
+  operatingAuthorityStatus String?     @map("operating_authority_status")
+  powerUnits          Int?             @map("power_units")
+  driverCount         Int?             @map("driver_count")
+  safetyRating        String?          @map("safety_rating")
+  physicalAddress     Json?            @map("physical_address")
+  cargoTypes          String[]         @default([]) @map("cargo_types")
+  hazmat              Boolean?
+  // Per-field provenance: { legalName: "PUBLIC_RECORD", powerUnits: "CUSTOMER_PROVIDED" }
+  fieldProvenance     Json             @default("{}") @map("field_provenance")
+  customerConfirmedAt DateTime?        @map("customer_confirmed_at")
+  lastSyncedAt        DateTime?        @map("last_synced_at")
+  lastSyncSource      String?          @map("last_sync_source")
+  createdAt           DateTime         @default(now()) @map("created_at")
+  updatedAt           DateTime         @updatedAt @map("updated_at")
+
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  snapshots    CarrierDataSnapshot[]
+
+  @@index([usdotNumber])
+  @@map("carrier_profiles")
+}
+
+// Immutable record of every retrieval from a public data source.
+model CarrierDataSnapshot {
+  id               String          @id @default(uuid()) @db.Uuid
+  carrierProfileId String?         @map("carrier_profile_id") @db.Uuid
+  usdotNumber      String          @map("usdot_number")
+  provider         String // e.g. "fmcsa_qc_mobile", "mock"
+  isTestData       Boolean         @default(false) @map("is_test_data")
+  normalized       Json
+  rawPayload       Json?           @map("raw_payload")
+  payloadHash      String          @map("payload_hash")
+  changesDetected  Json?           @map("changes_detected")
+  retrievedAt      DateTime        @default(now()) @map("retrieved_at")
+  carrierProfile   CarrierProfile? @relation(fields: [carrierProfileId], references: [id], onDelete: SetNull)
+
+  @@index([usdotNumber, retrievedAt])
+  @@map("carrier_data_snapshots")
+}
+
+// Onboarding answers may precede an organization (anonymous assessment).
+model OnboardingResponse {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String?       @map("organization_id") @db.Uuid
+  sessionKey     String        @map("session_key") // anonymous funnel key (random, httpOnly cookie)
+  usdotNumber    String?       @map("usdot_number")
+  answers        Json
+  step           String        @default("questionnaire")
+  completedAt    DateTime?     @map("completed_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  assessments    ComplianceAssessment[]
+
+  @@index([sessionKey])
+  @@index([organizationId])
+  @@map("onboarding_responses")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Drivers & vehicles
+// ─────────────────────────────────────────────────────────────
+
+model Driver {
+  id                    String           @id @default(uuid()) @db.Uuid
+  organizationId        String           @map("organization_id") @db.Uuid
+  firstName             String           @map("first_name")
+  lastName              String           @map("last_name")
+  email                 String?
+  phone                 String?
+  status                DriverStatus     @default(ACTIVE)
+  employmentStatus      EmploymentStatus @default(EMPLOYEE) @map("employment_status")
+  employmentStartDate   DateTime?        @map("employment_start_date") @db.Date
+  licenseClass          String?          @map("license_class")
+  licenseJurisdiction   String?          @map("license_jurisdiction")
+  licenseExpiresOn      DateTime?        @map("license_expires_on") @db.Date
+  medicalCertExpiresOn  DateTime?        @map("medical_cert_expires_on") @db.Date
+  trainingStatus        String?          @map("training_status")
+  qualificationFileStatus String?        @map("qualification_file_status")
+  archivedAt            DateTime?        @map("archived_at")
+  createdAt             DateTime         @default(now()) @map("created_at")
+  updatedAt             DateTime         @updatedAt @map("updated_at")
+
+  organization Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignments  DriverVehicleAssignment[]
+  documents    Document[]
+  tasks        ComplianceTask[]
+  member       OrganizationMember?
+
+  @@index([organizationId, status])
+  @@map("drivers")
+}
+
+model Vehicle {
+  id                     String        @id @default(uuid()) @db.Uuid
+  organizationId         String        @map("organization_id") @db.Uuid
+  vin                    String?
+  unitNumber             String?       @map("unit_number")
+  type                   VehicleType   @default(TRACTOR)
+  make                   String?
+  model                  String?
+  year                   Int?
+  registrationJurisdiction String?     @map("registration_jurisdiction")
+  licensePlate           String?       @map("license_plate")
+  registrationExpiresOn  DateTime?     @map("registration_expires_on") @db.Date
+  inspectionExpiresOn    DateTime?     @map("inspection_expires_on") @db.Date
+  insuranceExpiresOn     DateTime?     @map("insurance_expires_on") @db.Date
+  odometerMiles          Int?          @map("odometer_miles")
+  status                 VehicleStatus @default(ACTIVE)
+  archivedAt             DateTime?     @map("archived_at")
+  createdAt              DateTime      @default(now()) @map("created_at")
+  updatedAt              DateTime      @updatedAt @map("updated_at")
+
+  organization       Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignments        DriverVehicleAssignment[]
+  documents          Document[]
+  tasks              ComplianceTask[]
+  inspectionRecords  InspectionRecord[]
+  maintenanceRecords MaintenanceRecord[]
+
+  @@unique([organizationId, vin])
+  @@index([organizationId, status])
+  @@map("vehicles")
+}
+
+model DriverVehicleAssignment {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  driverId       String       @map("driver_id") @db.Uuid
+  vehicleId      String       @map("vehicle_id") @db.Uuid
+  startsAt       DateTime     @default(now()) @map("starts_at")
+  endsAt         DateTime?    @map("ends_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  driver         Driver       @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  vehicle        Vehicle      @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([driverId])
+  @@index([vehicleId])
+  @@map("driver_vehicle_assignments")
+}
+
+model InspectionRecord {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  vehicleId      String?      @map("vehicle_id") @db.Uuid
+  kind           String // annual_periodic, roadside, pre_trip, etc.
+  inspectedOn    DateTime     @map("inspected_on") @db.Date
+  result         String?
+  inspectorName  String?      @map("inspector_name")
+  notes          String?
+  documentId     String?      @map("document_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  vehicle        Vehicle?     @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, inspectedOn])
+  @@map("inspection_records")
+}
+
+model MaintenanceRecord {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  vehicleId      String       @map("vehicle_id") @db.Uuid
+  performedOn    DateTime     @map("performed_on") @db.Date
+  odometerMiles  Int?         @map("odometer_miles")
+  category       String // preventive, repair, tires, brakes...
+  description    String
+  vendor         String?
+  costCents      Int?         @map("cost_cents")
+  nextDueOn      DateTime?    @map("next_due_on") @db.Date
+  nextDueMiles   Int?         @map("next_due_miles")
+  documentId     String?      @map("document_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  vehicle        Vehicle      @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, vehicleId, performedOn])
+  @@map("maintenance_records")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Documents
+// ─────────────────────────────────────────────────────────────
+
+model Document {
+  id               String           @id @default(uuid()) @db.Uuid
+  organizationId   String           @map("organization_id") @db.Uuid
+  driverId         String?          @map("driver_id") @db.Uuid
+  vehicleId        String?          @map("vehicle_id") @db.Uuid
+  category         DocumentCategory
+  title            String
+  status           DocumentStatus   @default(PENDING_SCAN)
+  expiresOn        DateTime?        @map("expires_on") @db.Date
+  currentVersionId String?          @unique @map("current_version_id") @db.Uuid
+  uploadedById     String?          @map("uploaded_by_id") @db.Uuid
+  // Extracted metadata (AI, later phase) stays unconfirmed until a human confirms it.
+  extractedData    Json?            @map("extracted_data")
+  extractionConfirmedAt DateTime?   @map("extraction_confirmed_at")
+  retentionUntil   DateTime?        @map("retention_until")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+  deletedAt        DateTime?        @map("deleted_at")
+
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  driver         Driver?           @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  vehicle        Vehicle?          @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  uploadedBy     User?             @relation("DocumentUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  versions       DocumentVersion[] @relation("DocumentVersions")
+  currentVersion DocumentVersion?  @relation("CurrentVersion", fields: [currentVersionId], references: [id])
+  reviews        DocumentReview[]
+  taskLinks      TaskDocument[]
+  auditItems     AuditItem[]
+  serviceOrderDocuments ServiceOrderDocument[]
+
+  @@index([organizationId, category])
+  @@index([organizationId, expiresOn])
+  @@map("documents")
+}
+
+model DocumentVersion {
+  id             String     @id @default(uuid()) @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  documentId     String     @map("document_id") @db.Uuid
+  versionNumber  Int        @map("version_number")
+  storageKey     String     @unique @map("storage_key") // private bucket key; never a public URL
+  fileName       String     @map("file_name")
+  mimeType       String     @map("mime_type")
+  sizeBytes      Int        @map("size_bytes")
+  sha256         String
+  scanStatus     ScanStatus @default(PENDING) @map("scan_status")
+  scannedAt      DateTime?  @map("scanned_at")
+  uploadedById   String?    @map("uploaded_by_id") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at")
+
+  document     Document  @relation("DocumentVersions", fields: [documentId], references: [id], onDelete: Cascade)
+  currentOf    Document? @relation("CurrentVersion")
+  uploadedBy   User?     @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@unique([documentId, versionNumber])
+  @@index([organizationId])
+  @@map("document_versions")
+}
+
+model DocumentReview {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  documentId     String       @map("document_id") @db.Uuid
+  requestedById  String?      @map("requested_by_id") @db.Uuid
+  reviewerId     String?      @map("reviewer_id") @db.Uuid
+  status         ReviewStatus @default(REQUESTED)
+  outcomeNotes   String?      @map("outcome_notes")
+  reviewedAt     DateTime?    @map("reviewed_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  document       Document     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  reviewer       User?        @relation("DocumentReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status])
+  @@map("document_reviews")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Compliance engine
+// ─────────────────────────────────────────────────────────────
+
+model ComplianceCategory {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique // e.g. mcs150, ucr, dq_files
+  name        String
+  description String?
+  sortOrder   Int              @default(0) @map("sort_order")
+  rules       ComplianceRule[]
+
+  @@map("compliance_categories")
+}
+
+// Stable identity of a rule; all substantive content lives in versions.
+model ComplianceRule {
+  id               String                  @id @default(uuid()) @db.Uuid
+  key              String                  @unique // human-readable stable identifier e.g. RULE-MCS150-BIENNIAL
+  categoryId       String                  @map("category_id") @db.Uuid
+  isActive         Boolean                 @default(false) @map("is_active")
+  currentVersionId String?                 @unique @map("current_version_id") @db.Uuid
+  createdAt        DateTime                @default(now()) @map("created_at")
+  updatedAt        DateTime                @updatedAt @map("updated_at")
+  category         ComplianceCategory      @relation(fields: [categoryId], references: [id])
+  versions         ComplianceRuleVersion[] @relation("RuleVersions")
+  currentVersion   ComplianceRuleVersion?  @relation("CurrentRuleVersion", fields: [currentVersionId], references: [id])
+  tasks            ComplianceTask[]
+
+  @@map("compliance_rules")
+}
+
+model ComplianceRuleVersion {
+  id                 String           @id @default(uuid()) @db.Uuid
+  ruleId             String           @map("rule_id") @db.Uuid
+  version            Int
+  title              String
+  description        String
+  jurisdiction       String           @default("US-FEDERAL")
+  subjectType        TaskSubjectType  @default(ORGANIZATION) @map("subject_type")
+  // JSON condition tree evaluated against the organization profile. See docs/REGULATORY_RULES.md.
+  applicability      Json
+  requiredEvidence   Json             @default("[]") @map("required_evidence")
+  // Declarative deadline logic: { type: "fixed_offset" | "anchor_field" | "biennial_by_usdot" ... }
+  deadlineLogic      Json             @map("deadline_logic")
+  recurrence         Json?
+  reminderScheduleDays Int[]          @default([90, 60, 30, 14, 7, 1, 0, -1]) @map("reminder_schedule_days")
+  instructions       String?
+  sourceCitation     String           @map("source_citation")
+  sourceUrl          String?          @map("source_url")
+  effectiveDate      DateTime         @map("effective_date") @db.Date
+  lastReviewedAt     DateTime?        @map("last_reviewed_at")
+  reviewStatus       RuleReviewStatus @default(DRAFT) @map("review_status")
+  reviewedByName     String?          @map("reviewed_by_name")
+  changeNote         String?          @map("change_note")
+  authorId           String?          @map("author_id") @db.Uuid
+  createdAt          DateTime         @default(now()) @map("created_at")
+
+  rule      ComplianceRule  @relation("RuleVersions", fields: [ruleId], references: [id], onDelete: Cascade)
+  currentOf ComplianceRule? @relation("CurrentRuleVersion")
+  author    User?           @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  tasks     ComplianceTask[]
+
+  @@unique([ruleId, version])
+  @@map("compliance_rule_versions")
+}
+
+model ComplianceTask {
+  id             String          @id @default(uuid()) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  ruleId         String?         @map("rule_id") @db.Uuid
+  ruleVersionId  String?         @map("rule_version_id") @db.Uuid
+  subjectType    TaskSubjectType @default(ORGANIZATION) @map("subject_type")
+  driverId       String?         @map("driver_id") @db.Uuid
+  vehicleId      String?         @map("vehicle_id") @db.Uuid
+  title          String
+  instructions   String?
+  status         TaskStatus      @default(NOT_STARTED)
+  dueOn          DateTime?       @map("due_on") @db.Date
+  completedAt    DateTime?       @map("completed_at")
+  assigneeId     String?         @map("assignee_id") @db.Uuid
+  regulatoryReference String?    @map("regulatory_reference")
+  // Dedup key so the engine never creates the same occurrence twice.
+  occurrenceKey  String?         @map("occurrence_key")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  organization Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  rule         ComplianceRule?        @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  ruleVersion  ComplianceRuleVersion? @relation(fields: [ruleVersionId], references: [id], onDelete: SetNull)
+  driver       Driver?                @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  vehicle      Vehicle?               @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  assignee     User?                  @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  comments     TaskComment[]
+  documents    TaskDocument[]
+  activity     TaskActivity[]
+
+  @@unique([organizationId, occurrenceKey])
+  @@index([organizationId, status, dueOn])
+  @@map("compliance_tasks")
+}
+
+model TaskComment {
+  id             String         @id @default(uuid()) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  taskId         String         @map("task_id") @db.Uuid
+  authorId       String?        @map("author_id") @db.Uuid
+  body           String
+  isInternal     Boolean        @default(false) @map("is_internal") // staff-only note
+  createdAt      DateTime       @default(now()) @map("created_at")
+  task           ComplianceTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author         User?          @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([taskId])
+  @@map("task_comments")
+}
+
+model TaskDocument {
+  taskId     String         @map("task_id") @db.Uuid
+  documentId String         @map("document_id") @db.Uuid
+  task       ComplianceTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  document   Document       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, documentId])
+  @@map("task_documents")
+}
+
+model TaskActivity {
+  id         String         @id @default(uuid()) @db.Uuid
+  taskId     String         @map("task_id") @db.Uuid
+  actorId    String?        @map("actor_id") @db.Uuid
+  action     String
+  fromStatus TaskStatus?    @map("from_status")
+  toStatus   TaskStatus?    @map("to_status")
+  metadata   Json?
+  createdAt  DateTime       @default(now()) @map("created_at")
+  task       ComplianceTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  @@map("task_activities")
+}
+
+model ComplianceAssessment {
+  id                   String              @id @default(uuid()) @db.Uuid
+  organizationId       String?             @map("organization_id") @db.Uuid
+  onboardingResponseId String?             @map("onboarding_response_id") @db.Uuid
+  usdotNumber          String?             @map("usdot_number")
+  // Each item carries provenance: PUBLIC_RECORD | CUSTOMER_PROVIDED | REQUIRES_REVIEW
+  result               Json
+  rulesetFingerprint   String              @map("ruleset_fingerprint")
+  suggestedPlanKey     String?             @map("suggested_plan_key")
+  createdAt            DateTime            @default(now()) @map("created_at")
+  organization         Organization?       @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  onboardingResponse   OnboardingResponse? @relation(fields: [onboardingResponseId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@map("compliance_assessments")
+}
+
+model DocumentTemplate {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique
+  title       String
+  description String?
+  category    DocumentCategory
+  minPlanKey  String?          @map("min_plan_key")
+  storageKey  String?          @map("storage_key")
+  status      ContentStatus    @default(DRAFT)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  @@map("document_templates")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Safety audit preparation
+// ─────────────────────────────────────────────────────────────
+
+model AuditPreparation {
+  id             String          @id @default(uuid()) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  title          String
+  status         AuditPrepStatus @default(NOT_STARTED)
+  auditNoticeReceivedOn DateTime? @map("audit_notice_received_on") @db.Date
+  internalNotes  String?         @map("internal_notes")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  items          AuditItem[]
+
+  @@index([organizationId])
+  @@map("audit_preparations")
+}
+
+model AuditItem {
+  id                 String           @id @default(uuid()) @db.Uuid
+  organizationId     String           @map("organization_id") @db.Uuid
+  auditPreparationId String           @map("audit_preparation_id") @db.Uuid
+  key                String
+  label              String
+  section            String
+  isSatisfied        Boolean          @default(false) @map("is_satisfied")
+  documentId         String?          @map("document_id") @db.Uuid
+  specialistFinding  String?          @map("specialist_finding")
+  sortOrder          Int              @default(0) @map("sort_order")
+  auditPreparation   AuditPreparation @relation(fields: [auditPreparationId], references: [id], onDelete: Cascade)
+  document           Document?        @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@unique([auditPreparationId, key])
+  @@map("audit_items")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Training academy
+// ─────────────────────────────────────────────────────────────
+
+model Course {
+  id             String         @id @default(uuid()) @db.Uuid
+  slug           String         @unique
+  title          String
+  summary        String
+  categoryNumber Int            @map("category_number")
+  status         ContentStatus  @default(DRAFT)
+  reviewedByName String?        @map("reviewed_by_name")
+  reviewedAt     DateTime?      @map("reviewed_at")
+  minPlanKey     String?        @map("min_plan_key")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  modules        CourseModule[]
+  progress       CourseProgress[]
+  certificates   Certificate[]
+
+  @@map("courses")
+}
+
+model CourseModule {
+  id        String   @id @default(uuid()) @db.Uuid
+  courseId  String   @map("course_id") @db.Uuid
+  title     String
+  sortOrder Int      @default(0) @map("sort_order")
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons   Lesson[]
+  quizzes   Quiz[]
+
+  @@index([courseId])
+  @@map("course_modules")
+}
+
+model Lesson {
+  id         String       @id @default(uuid()) @db.Uuid
+  moduleId   String       @map("module_id") @db.Uuid
+  title      String
+  type       LessonType   @default(TEXT)
+  body       String?
+  videoUrl   String?      @map("video_url")
+  resources  Json         @default("[]")
+  sortOrder  Int          @default(0) @map("sort_order")
+  module     CourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@index([moduleId])
+  @@map("lessons")
+}
+
+model Quiz {
+  id           String        @id @default(uuid()) @db.Uuid
+  moduleId     String        @map("module_id") @db.Uuid
+  title        String
+  questions    Json
+  passingScore Int           @default(80) @map("passing_score")
+  module       CourseModule  @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  attempts     QuizAttempt[]
+
+  @@map("quizzes")
+}
+
+model QuizAttempt {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  quizId         String   @map("quiz_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  answers        Json
+  score          Int
+  passed         Boolean
+  createdAt      DateTime @default(now()) @map("created_at")
+  quiz           Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, userId])
+  @@map("quiz_attempts")
+}
+
+model CourseProgress {
+  id                 String       @id @default(uuid()) @db.Uuid
+  organizationId     String       @map("organization_id") @db.Uuid
+  courseId           String       @map("course_id") @db.Uuid
+  userId             String       @map("user_id") @db.Uuid
+  completedLessonIds String[]     @default([]) @map("completed_lesson_ids") @db.Uuid
+  percentComplete    Int          @default(0) @map("percent_complete")
+  startedAt          DateTime     @default(now()) @map("started_at")
+  completedAt        DateTime?    @map("completed_at")
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  course             Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user               User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, userId, organizationId])
+  @@map("course_progress")
+}
+
+model Certificate {
+  id                String       @id @default(uuid()) @db.Uuid
+  organizationId    String       @map("organization_id") @db.Uuid
+  courseId          String       @map("course_id") @db.Uuid
+  userId            String       @map("user_id") @db.Uuid
+  verificationCode  String       @unique @map("verification_code")
+  issuedAt          DateTime     @default(now()) @map("issued_at")
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  course            Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("certificates")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Plans, billing & payments
+// ─────────────────────────────────────────────────────────────
+
+model SubscriptionPlan {
+  id                   String          @id @default(uuid()) @db.Uuid
+  key                  String          @unique // starter, professional, managed
+  name                 String
+  tagline              String?
+  description          String?
+  monthlyPriceCents    Int             @map("monthly_price_cents")
+  annualPriceCents     Int?            @map("annual_price_cents")
+  weeklyPriceCents     Int?            @map("weekly_price_cents")
+  includedVehicles     Int             @default(1) @map("included_vehicles")
+  includedDrivers      Int             @default(1) @map("included_drivers")
+  extraVehicleCents    Int             @default(0) @map("extra_vehicle_cents")
+  extraDriverCents     Int             @default(0) @map("extra_driver_cents")
+  featureBullets       String[]        @default([]) @map("feature_bullets")
+  isPurchasable        Boolean         @default(true) @map("is_purchasable")
+  isVisible            Boolean         @default(true) @map("is_visible")
+  highlight            Boolean         @default(false)
+  sortOrder            Int             @default(0) @map("sort_order")
+  // Provider price IDs are configuration, filled in once Stripe is set up.
+  stripeMonthlyPriceId String?         @map("stripe_monthly_price_id")
+  stripeAnnualPriceId  String?         @map("stripe_annual_price_id")
+  stripeWeeklyPriceId  String?         @map("stripe_weekly_price_id")
+  createdAt            DateTime        @default(now()) @map("created_at")
+  updatedAt            DateTime        @updatedAt @map("updated_at")
+  entitlements         PlanEntitlement[]
+  subscriptions        Subscription[]
+
+  @@map("subscription_plans")
+}
+
+model PlanEntitlement {
+  id        String           @id @default(uuid()) @db.Uuid
+  planId    String           @map("plan_id") @db.Uuid
+  key       String // e.g. feature.audit_center, limit.documents_gb
+  enabled   Boolean          @default(true)
+  limit     Int?
+  plan      SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, key])
+  @@map("plan_entitlements")
+}
+
+model PromoCode {
+  id               String    @id @default(uuid()) @db.Uuid
+  code             String    @unique
+  description      String?
+  percentOff       Int?      @map("percent_off")
+  amountOffCents   Int?      @map("amount_off_cents")
+  durationMonths   Int?      @map("duration_months")
+  maxRedemptions   Int?      @map("max_redemptions")
+  redemptions      Int       @default(0)
+  validFrom        DateTime? @map("valid_from")
+  validUntil       DateTime? @map("valid_until")
+  isActive         Boolean   @default(true) @map("is_active")
+  stripeCouponId   String?   @map("stripe_coupon_id")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@map("promo_codes")
+}
+
+model Subscription {
+  id                   String             @id @default(uuid()) @db.Uuid
+  organizationId       String             @map("organization_id") @db.Uuid
+  planId               String             @map("plan_id") @db.Uuid
+  status               SubscriptionStatus @default(INCOMPLETE)
+  interval             BillingInterval    @default(MONTH)
+  unitPriceCents       Int                @map("unit_price_cents") // price agreed at checkout
+  extraVehicles        Int                @default(0) @map("extra_vehicles")
+  extraDrivers         Int                @default(0) @map("extra_drivers")
+  stripeSubscriptionId String?            @unique @map("stripe_subscription_id")
+  currentPeriodStart   DateTime?          @map("current_period_start")
+  currentPeriodEnd     DateTime?          @map("current_period_end")
+  cancelAtPeriodEnd    Boolean            @default(false) @map("cancel_at_period_end")
+  canceledAt           DateTime?          @map("canceled_at")
+  cancellationReason   String?            @map("cancellation_reason")
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+  organization         Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  plan                 SubscriptionPlan   @relation(fields: [planId], references: [id])
+
+  @@index([organizationId, status])
+  @@map("subscriptions")
+}
+
+// Append-only ledger of money movement; never updated except status transitions.
+model PaymentTransaction {
+  id                    String        @id @default(uuid()) @db.Uuid
+  organizationId        String        @map("organization_id") @db.Uuid
+  kind                  String // subscription, service_order, adjustment
+  status                PaymentStatus @default(PENDING)
+  amountCents           Int           @map("amount_cents")
+  currency              String        @default("usd")
+  stripePaymentIntentId String?       @unique @map("stripe_payment_intent_id")
+  stripeChargeId        String?       @map("stripe_charge_id")
+  invoiceId             String?       @map("invoice_id") @db.Uuid
+  serviceOrderId        String?       @map("service_order_id") @db.Uuid
+  failureCode           String?       @map("failure_code")
+  failureMessage        String?       @map("failure_message")
+  occurredAt            DateTime      @default(now()) @map("occurred_at")
+  createdAt             DateTime      @default(now()) @map("created_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+  organization          Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  invoice               Invoice?      @relation(fields: [invoiceId], references: [id])
+  serviceOrder          ServiceOrder? @relation(fields: [serviceOrderId], references: [id])
+  refunds               Refund[]
+
+  @@index([organizationId, occurredAt])
+  @@map("payment_transactions")
+}
+
+// Evidence that the customer explicitly authorized recurring/one-time charges.
+model PaymentAuthorization {
+  id               String       @id @default(uuid()) @db.Uuid
+  organizationId   String       @map("organization_id") @db.Uuid
+  userId           String       @map("user_id") @db.Uuid
+  kind             String // recurring_subscription, one_time
+  disclosureText   String       @map("disclosure_text")
+  disclosureVersion String      @map("disclosure_version")
+  amountCents      Int          @map("amount_cents")
+  interval         BillingInterval?
+  ipAddress        String?      @map("ip_address")
+  userAgent        String?      @map("user_agent")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user             User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@map("payment_authorizations")
+}
+
+model Invoice {
+  id               String        @id @default(uuid()) @db.Uuid
+  organizationId   String        @map("organization_id") @db.Uuid
+  stripeInvoiceId  String?       @unique @map("stripe_invoice_id")
+  number           String?
+  status           InvoiceStatus @default(OPEN)
+  subtotalCents    Int           @map("subtotal_cents")
+  taxCents         Int           @default(0) @map("tax_cents")
+  totalCents       Int           @map("total_cents")
+  amountPaidCents  Int           @default(0) @map("amount_paid_cents")
+  hostedInvoiceUrl String?       @map("hosted_invoice_url")
+  periodStart      DateTime?     @map("period_start")
+  periodEnd        DateTime?     @map("period_end")
+  issuedAt         DateTime      @default(now()) @map("issued_at")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+  organization     Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  transactions     PaymentTransaction[]
+
+  @@index([organizationId, issuedAt])
+  @@map("invoices")
+}
+
+model Refund {
+  id                   String             @id @default(uuid()) @db.Uuid
+  organizationId       String             @map("organization_id") @db.Uuid
+  paymentTransactionId String             @map("payment_transaction_id") @db.Uuid
+  amountCents          Int                @map("amount_cents")
+  reason               String?
+  status               RefundStatus       @default(PENDING)
+  stripeRefundId       String?            @unique @map("stripe_refund_id")
+  requestedById        String?            @map("requested_by_id") @db.Uuid
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+  organization         Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  paymentTransaction   PaymentTransaction @relation(fields: [paymentTransactionId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@map("refunds")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Services marketplace
+// ─────────────────────────────────────────────────────────────
+
+model Service {
+  id                    String              @id @default(uuid()) @db.Uuid
+  slug                  String              @unique
+  name                  String
+  summary               String
+  description           String
+  priceCents            Int                 @map("price_cents")
+  // Government fees are separate from our private service fee and paid at cost.
+  governmentFeeNote     String?             @map("government_fee_note")
+  freeOfficialAlternative String?           @map("free_official_alternative")
+  eligibility           String?
+  requiredDocuments     String[]            @default([]) @map("required_documents")
+  deliverables          String[]            @default([])
+  processingEstimate    String?             @map("processing_estimate")
+  refundTerms           String              @map("refund_terms")
+  intakeSchema          Json                @default("[]") @map("intake_schema")
+  isRegulated           Boolean             @default(false) @map("is_regulated")
+  availability          ServiceAvailability @default(COMING_SOON)
+  providerName          String?             @map("provider_name")
+  sortOrder             Int                 @default(0) @map("sort_order")
+  createdAt             DateTime            @default(now()) @map("created_at")
+  updatedAt             DateTime            @updatedAt @map("updated_at")
+  orders                ServiceOrder[]
+
+  @@map("services")
+}
+
+model ServiceOrder {
+  id               String             @id @default(uuid()) @db.Uuid
+  organizationId   String             @map("organization_id") @db.Uuid
+  serviceId        String             @map("service_id") @db.Uuid
+  status           ServiceOrderStatus @default(PAYMENT_PENDING)
+  priceCents       Int                @map("price_cents") // snapshot at purchase
+  intake           Json               @default("{}")
+  assignedSpecialistId String?        @map("assigned_specialist_id") @db.Uuid
+  stripeCheckoutSessionId String?     @unique @map("stripe_checkout_session_id")
+  completedAt      DateTime?          @map("completed_at")
+  cancelledAt      DateTime?          @map("cancelled_at")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+  organization     Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  service          Service            @relation(fields: [serviceId], references: [id])
+  assignedSpecialist Specialist?      @relation(fields: [assignedSpecialistId], references: [id], onDelete: SetNull)
+  documents        ServiceOrderDocument[]
+  transactions     PaymentTransaction[]
+  attribution      MarketingAttribution[]
+
+  @@index([organizationId, status])
+  @@map("service_orders")
+}
+
+model ServiceOrderDocument {
+  serviceOrderId String       @map("service_order_id") @db.Uuid
+  documentId     String       @map("document_id") @db.Uuid
+  serviceOrder   ServiceOrder @relation(fields: [serviceOrderId], references: [id], onDelete: Cascade)
+  document       Document     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@id([serviceOrderId, documentId])
+  @@map("service_order_documents")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Specialists
+// ─────────────────────────────────────────────────────────────
+
+model Specialist {
+  id             String                 @id @default(uuid()) @db.Uuid
+  userId         String                 @unique @map("user_id") @db.Uuid
+  title          String?
+  qualifications String?
+  isAccepting    Boolean                @default(false) @map("is_accepting")
+  maxCustomers   Int                    @default(50) @map("max_customers")
+  createdAt      DateTime               @default(now()) @map("created_at")
+  updatedAt      DateTime               @updatedAt @map("updated_at")
+  user           User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignments    SpecialistAssignment[]
+  serviceOrders  ServiceOrder[]
+
+  @@map("specialists")
+}
+
+model SpecialistAssignment {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  specialistId   String       @map("specialist_id") @db.Uuid
+  startsAt       DateTime     @default(now()) @map("starts_at")
+  endsAt         DateTime?    @map("ends_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  specialist     Specialist   @relation(fields: [specialistId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([specialistId])
+  @@map("specialist_assignments")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Support
+// ─────────────────────────────────────────────────────────────
+
+model SupportTicket {
+  id             String         @id @default(uuid()) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  number         Int            @default(autoincrement()) @unique
+  subject        String
+  category       String
+  priority       TicketPriority @default(NORMAL)
+  status         TicketStatus   @default(OPEN)
+  createdById    String?        @map("created_by_id") @db.Uuid
+  assigneeId     String?        @map("assignee_id") @db.Uuid
+  escalatedAt    DateTime?      @map("escalated_at")
+  resolvedAt     DateTime?      @map("resolved_at")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User?          @relation("TicketCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  assignee       User?          @relation("TicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  messages       SupportMessage[]
+
+  @@index([organizationId, status])
+  @@index([assigneeId, status])
+  @@map("support_tickets")
+}
+
+model SupportMessage {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  ticketId       String        @map("ticket_id") @db.Uuid
+  authorId       String?       @map("author_id") @db.Uuid
+  body           String
+  isInternalNote Boolean       @default(false) @map("is_internal_note")
+  attachmentDocumentIds String[] @default([]) @map("attachment_document_ids") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at")
+  ticket         SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author         User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, createdAt])
+  @@map("support_messages")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Notifications
+// ─────────────────────────────────────────────────────────────
+
+model Notification {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String?             @map("organization_id") @db.Uuid
+  userId         String              @map("user_id") @db.Uuid
+  type           String // task_due, document_expiring, carrier_record_changed...
+  title          String
+  body           String
+  linkPath       String?             @map("link_path")
+  // Unique per logical event+recipient+channel to prevent duplicate sends.
+  dedupeKey      String              @unique @map("dedupe_key")
+  readAt         DateTime?           @map("read_at")
+  createdAt      DateTime            @default(now()) @map("created_at")
+  organization   Organization?       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  logs           NotificationLog[]
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  id        String              @id @default(uuid()) @db.Uuid
+  userId    String              @map("user_id") @db.Uuid
+  type      String // "*" for default
+  channel   NotificationChannel
+  enabled   Boolean             @default(true)
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type, channel])
+  @@map("notification_preferences")
+}
+
+model NotificationLog {
+  id             String                     @id @default(uuid()) @db.Uuid
+  notificationId String                     @map("notification_id") @db.Uuid
+  channel        NotificationChannel
+  status         NotificationDeliveryStatus @default(QUEUED)
+  attempts       Int                        @default(0)
+  providerMessageId String?                 @map("provider_message_id")
+  lastError      String?                    @map("last_error")
+  sentAt         DateTime?                  @map("sent_at")
+  createdAt      DateTime                   @default(now()) @map("created_at")
+  updatedAt      DateTime                   @updatedAt @map("updated_at")
+  notification   Notification               @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, channel])
+  @@index([status])
+  @@map("notification_logs")
+}
+
+model EmailTemplate {
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String   @unique
+  subject   String
+  bodyText  String   @map("body_text")
+  bodyHtml  String?  @map("body_html")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("email_templates")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Affiliates & marketing
+// ─────────────────────────────────────────────────────────────
+
+model AffiliatePartner {
+  id              String        @id @default(uuid()) @db.Uuid
+  slug            String        @unique
+  name            String
+  category        String
+  logoUrl         String?       @map("logo_url")
+  description     String
+  eligibility     String?
+  applicationUrl  String        @map("application_url")
+  trackingId      String?       @map("tracking_id")
+  disclosure      String
+  requiresLicensedReferral Boolean @default(false) @map("requires_licensed_referral")
+  status          ContentStatus @default(DRAFT)
+  impressions     Int           @default(0)
+  sortOrder       Int           @default(0) @map("sort_order")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  clicks          AffiliateClick[]
+  conversions     AffiliateConversion[]
+
+  @@map("affiliate_partners")
+}
+
+model AffiliateClick {
+  id             String           @id @default(uuid()) @db.Uuid
+  partnerId      String           @map("partner_id") @db.Uuid
+  organizationId String?          @map("organization_id") @db.Uuid
+  clickToken     String           @unique @map("click_token")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  partner        AffiliatePartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  organization   Organization?    @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([partnerId, createdAt])
+  @@map("affiliate_clicks")
+}
+
+model AffiliateConversion {
+  id               String                    @id @default(uuid()) @db.Uuid
+  partnerId        String                    @map("partner_id") @db.Uuid
+  organizationId   String?                   @map("organization_id") @db.Uuid
+  clickToken       String?                   @map("click_token")
+  status           AffiliateConversionStatus @default(REFERRED)
+  commissionCents  Int?                      @map("commission_cents")
+  payoutStatus     PayoutStatus              @default(UNPAID) @map("payout_status")
+  externalReference String?                  @map("external_reference")
+  createdAt        DateTime                  @default(now()) @map("created_at")
+  updatedAt        DateTime                  @updatedAt @map("updated_at")
+  partner          AffiliatePartner          @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  organization     Organization?             @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([partnerId, status])
+  @@map("affiliate_conversions")
+}
+
+model MarketingAttribution {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String?       @map("organization_id") @db.Uuid
+  serviceOrderId String?       @map("service_order_id") @db.Uuid
+  visitorKey     String        @map("visitor_key")
+  touch          String // first | last
+  utmSource      String?       @map("utm_source")
+  utmMedium      String?       @map("utm_medium")
+  utmCampaign    String?       @map("utm_campaign")
+  utmTerm        String?       @map("utm_term")
+  utmContent     String?       @map("utm_content")
+  gclid          String? // stored only with ad-measurement consent
+  landingPath    String?       @map("landing_path")
+  referrer       String?
+  experimentVariants Json?     @map("experiment_variants")
+  capturedAt     DateTime      @map("captured_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  serviceOrder   ServiceOrder? @relation(fields: [serviceOrderId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([visitorKey])
+  @@map("marketing_attributions")
+}
+
+model ConsentRecord {
+  id             String        @id @default(uuid()) @db.Uuid
+  userId         String?       @map("user_id") @db.Uuid
+  organizationId String?       @map("organization_id") @db.Uuid
+  visitorKey     String?       @map("visitor_key")
+  type           ConsentType
+  granted        Boolean
+  documentVersion String?      @map("document_version")
+  ipAddress      String?       @map("ip_address")
+  userAgent      String?       @map("user_agent")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([userId, type])
+  @@map("consent_records")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Content (marketing CMS)
+// ─────────────────────────────────────────────────────────────
+
+model BlogPost {
+  id          String        @id @default(uuid()) @db.Uuid
+  slug        String        @unique
+  title       String
+  excerpt     String
+  body        String
+  status      ContentStatus @default(DRAFT)
+  authorName  String?       @map("author_name")
+  publishedAt DateTime?     @map("published_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  @@map("blog_posts")
+}
+
+model Faq {
+  id        String        @id @default(uuid()) @db.Uuid
+  question  String
+  answer    String
+  topic     String        @default("general")
+  sortOrder Int           @default(0) @map("sort_order")
+  status    ContentStatus @default(PUBLISHED)
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+
+  @@map("faqs")
+}
+
+model Announcement {
+  id        String    @id @default(uuid()) @db.Uuid
+  title     String
+  body      String
+  audience  String    @default("all") // all | plan:<key>
+  startsAt  DateTime  @default(now()) @map("starts_at")
+  endsAt    DateTime? @map("ends_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@map("announcements")
+}
+
+model ContactSubmission {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  email     String
+  company   String?
+  phone     String?
+  message   String
+  topic     String   @default("general")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("contact_submissions")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Platform infrastructure
+// ─────────────────────────────────────────────────────────────
+
+// Idempotency store for inbound webhooks (Stripe etc.).
+model WebhookEvent {
+  id          String        @id @default(uuid()) @db.Uuid
+  provider    String
+  externalId  String        @map("external_id")
+  type        String
+  status      WebhookStatus @default(RECEIVED)
+  payload     Json
+  error       String?
+  attempts    Int           @default(0)
+  receivedAt  DateTime      @default(now()) @map("received_at")
+  processedAt DateTime?     @map("processed_at")
+
+  @@unique([provider, externalId])
+  @@map("webhook_events")
+}
+
+// Append-only. Never updated or deleted by application code.
+model AuditLog {
+  id             String        @id @default(uuid()) @db.Uuid
+  actorId        String?       @map("actor_id") @db.Uuid
+  actorRole      String?       @map("actor_role")
+  organizationId String?       @map("organization_id") @db.Uuid
+  action         String // e.g. admin.plan.update
+  targetType     String?       @map("target_type")
+  targetId       String?       @map("target_id")
+  metadata       Json?
+  ipAddress      String?       @map("ip_address")
+  userAgent      String?       @map("user_agent")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  actor          User?         @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([action])
+  @@map("audit_logs")
+}
+
+model SystemSetting {
+  key         String   @id
+  value       Json
+  description String?
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}
+
+// Scheduled/background jobs (DB-backed queue for dev; SQS in production).
+model Job {
+  id          String    @id @default(uuid()) @db.Uuid
+  type        String
+  payload     Json
+  status      String    @default("queued") // queued | running | succeeded | failed
+  runAt       DateTime  @default(now()) @map("run_at")
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5) @map("max_attempts")
+  lastError   String?   @map("last_error")
+  dedupeKey   String?   @unique @map("dedupe_key")
+  lockedAt    DateTime? @map("locked_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, runAt])
+  @@map("jobs")
+}

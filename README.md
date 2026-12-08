@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TruckPilot
 
-## Getting Started
+Subscription compliance platform for U.S. owner-operators and small trucking fleets:
+DOT obligations, drivers, vehicles, documents, deadlines, training and professional services.
 
-First, run the development server:
+> Status: **Phase 1 (foundation + marketing site) complete.** See `docs/ROADMAP.md`.
+> Nothing is deployed and live payments are disabled.
+
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env               # set BETTER_AUTH_SECRET (openssl rand -base64 32)
+docker compose up -d db            # PostgreSQL 16 (also creates truckpilot_test)
+pnpm db:deploy && pnpm db:seed     # migrations + synthetic seed data
+pnpm dev                           # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Set `ADMIN_MFA_OPTIONAL=true` in `.env` for local work; otherwise super admins must enroll in 2FA
+before the staff console opens.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Demo logins (password `DemoPass!2026`, synthetic data, local only):
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Email | Role |
+|---|---|
+| owner@example.com | Owner, Example Freight Lines (Professional plan) |
+| fleet@example.com | Fleet manager, Example Freight Lines |
+| owner2@example.com | Owner, Sample Regional Transport (Starter) |
+| admin@example.com | Super administrator |
+| support@example.com | Support agent |
+| specialist@example.com | Compliance specialist |
 
-## Learn More
+Mock USDOT numbers: `1000001`–`1000004` (found, labelled TEST DATA), `1000999` (simulated outage),
+anything else (not found). Verification and reset emails print to the dev server console and to
+`.storage/dev-outbox.jsonl`.
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | What it does |
+|---|---|
+| `pnpm dev` / `build` / `start` | Next.js |
+| `pnpm lint` / `typecheck` | ESLint, `tsc --noEmit` |
+| `pnpm test` | Unit + integration tests (uses `TEST_DATABASE_URL`) |
+| `pnpm test:e2e` | Playwright journeys (desktop + mobile, axe accessibility checks) |
+| `pnpm db:migrate` / `db:deploy` / `db:seed` | Prisma |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Documentation
 
-## Deploy on Vercel
+- `docs/PRODUCT_SPEC.md` — product specification digest
+- `docs/ARCHITECTURE.md` — modules, request flow, decisions, integrations
+- `docs/DATABASE.md` — schema conventions and entity groups
+- `docs/API.md` — page routes, REST endpoints, webhooks
+- `docs/SECURITY.md` — controls and their status
+- `docs/REGULATORY_RULES.md` — rule model and candidate rule catalogue (pending review)
+- `docs/DEPLOYMENT.md` — local setup, AWS target, launch gates
+- `docs/ROADMAP.md` — phases and owner dependencies
+- `CLAUDE.md` — conventions for AI-assisted development
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+TruckPilot is an independent private company, not affiliated with the DOT or FMCSA.

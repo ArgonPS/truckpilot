@@ -1,0 +1,42 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: truckpilot, POSTGRES_PASSWORD: truckpilot, POSTGRES_DB: truckpilot }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U truckpilot" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://truckpilot:truckpilot@localhost:5432/truckpilot
+      TEST_DATABASE_URL: postgresql://truckpilot:truckpilot@localhost:5432/truckpilot_test
+      BETTER_AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
+      BETTER_AUTH_URL: http://localhost:3000
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      FMCSA_PROVIDER: mock
+      EMAIL_PROVIDER: console
+      PAYMENTS_PROVIDER: disabled
+      AUTH_RATE_LIMIT: "off"
+      ADMIN_MFA_OPTIONAL: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: PGPASSWORD=truckpilot psql -h localhost -U truckpilot -c "CREATE DATABASE truckpilot_test;"
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm db:deploy && pnpm db:seed
+      - run: pnpm test
+      - run: pnpm audit --prod --audit-level high
+        continue-on-error: true
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

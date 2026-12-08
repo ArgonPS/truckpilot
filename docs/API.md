@@ -1,0 +1,68 @@
+# Routes and API
+
+Most UI mutations use **Server Actions** (CSRF-protected by Next.js origin checks, typed, Zod
+validated). REST route handlers exist where a non-browser client, a webhook, or a public
+lookup needs them. All JSON errors use `{ "error": { "code": string, "message": string } }`.
+
+## Page routes
+
+### Public marketing — `src/app/(marketing)`
+| Path | Page |
+|---|---|
+| `/` | Homepage (hero, DOT lookup, problems, dashboard preview, features, how it works, pricing, services, FAQ, CTA) |
+| `/pricing` | Plans from DB, add-on pricing, billing terms |
+| `/features` | Feature overview |
+| `/dot-lookup` | USDOT lookup (Phase 2 live; Phase 1 uses mock provider, labelled test data) |
+| `/assessment` | Free compliance assessment funnel (Phase 2) |
+| `/owner-operators`, `/small-fleets`, `/new-trucking-companies` | Audience landing pages |
+| `/safety-audit-preparation`, `/driver-qualification-files`, `/dot-compliance-training` | Topic landing pages |
+| `/services`, `/services/[slug]` | Services marketplace (catalog public, purchase requires account) |
+| `/about`, `/contact`, `/faq` | Company pages |
+| `/resources`, `/resources/[slug]` | Blog / resources |
+| `/lp/[slug]` | Reusable paid-search landing page template (Phase 2) |
+| `/terms`, `/privacy`, `/refund-policy` | Legal (drafts, require legal review) |
+
+### Auth — `src/app/(auth)`
+`/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password`, `/two-factor`,
+`/invite/[token]`
+
+### Customer app — `src/app/app` (requires session + org membership)
+`/app` overview · `/app/compliance` · `/app/drivers`, `/app/drivers/[id]` · `/app/vehicles`,
+`/app/vehicles/[id]` · `/app/documents` · `/app/calendar` · `/app/dot-monitoring` ·
+`/app/audit-center` · `/app/academy` · `/app/services` · `/app/partners` · `/app/messages` ·
+`/app/billing` · `/app/settings` (profile, organization, team, notifications, security) · `/app/help`
+
+### Staff console — `src/app/admin` (requires platform role; super admin requires MFA)
+`/admin` analytics overview · `/admin/customers`, `/admin/customers/[id]` · `/admin/plans` ·
+`/admin/services` · `/admin/rules` · `/admin/content` (courses, blog, FAQs, announcements) ·
+`/admin/partners` · `/admin/support` · `/admin/staff` · `/admin/audit-log` · `/admin/settings`
+
+## REST endpoints
+
+| Method & path | Auth | Purpose |
+|---|---|---|
+| `GET /api/health` | none | Liveness + DB check |
+| `ALL /api/auth/*` | — | Better Auth handler (sign-up, sign-in, verify, reset, 2FA, sessions) |
+| `GET /api/carriers/lookup?usdot=` | none, rate-limited | Normalized carrier record with `source`, `retrievedAt`, `isTestData` |
+| `POST /api/onboarding` | none (funnel cookie) | Save questionnaire progress |
+| `POST /api/assessments` | none (funnel cookie) | Generate preliminary assessment |
+| `POST /api/contact` | none, rate-limited | Contact form |
+| `GET /api/documents/[id]/download` | org member w/ `documents:read` | Redirects to short-lived signed URL |
+| `POST /api/documents/upload-url` | `documents:write` | Presigned upload (S3) |
+| `POST /api/webhooks/stripe` | Stripe signature | Idempotent payment sync |
+| `GET /api/affiliate/[slug]/go` | optional session | Records click, redirects to partner |
+| `GET /api/cron/[job]` | `CRON_SECRET` bearer | Enqueue scheduled jobs |
+
+## Server action modules (by domain)
+
+`organizations` (create, update profile, invite member, change role, revoke) ·
+`admin/plans` (create/update plan, entitlements) · `admin/services` (create/update service) ·
+`admin/customers` (suspend/reinstate, assign specialist) · `drivers`, `vehicles`, `documents`,
+`tasks`, `support` (later phases).
+
+## Webhook idempotency
+
+Every webhook is stored in `webhook_events` with unique `(provider, external_id)` **before**
+processing. A duplicate delivery hits the unique constraint and returns `200` without
+re-processing. Processing runs inside a transaction; failures mark the event `FAILED` and return
+`500` so the provider retries.
