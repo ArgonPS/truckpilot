@@ -1,4 +1,5 @@
 import "server-only";
+import { driverScope, subjectScope, vehicleScope } from "@/server/modules/scope";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/server/db/client";
@@ -73,26 +74,33 @@ export async function getOrganizationOverview(ctx: TenantContext) {
   const orgId = ctx.organizationId;
   const today = new Date();
   const in30 = new Date(today.getTime() + 30 * 86_400_000);
-  const [org, activeDrivers, activeVehicles, tasks, upcoming, docsAttention, activity, subscription, specialist] = await Promise.all([
+  // Counts follow the member's scope: fleet managers see their assigned units, drivers only themselves.
+  // A driver login not yet linked to a driver record sees nothing rather than an error.
+  const none = { organizationId: orgId, id: "00000000-0000-0000-0000-000000000000" };
+  const scoped = (perm: "tasks:read" | "documents:read") => (ctx.permissions.has(perm) || ctx.driverId ? subjectScope(ctx, perm) : none);
+  const taskWhere = scoped("tasks:read");
+  const docWhere = { ...scoped("documents:read"), deletedAt: null };
+  const [org, activeDrivers, activeVehicles, tasks, upcoming, docsAttention, documents, activity, subscription, specialist] = await Promise.all([
     db.organization.findUniqueOrThrow({ where: { id: orgId }, include: { carrierProfile: true } }),
-    db.driver.count({ where: { organizationId: orgId, status: "ACTIVE" } }),
-    db.vehicle.count({ where: { organizationId: orgId, status: "ACTIVE" } }),
-    db.complianceTask.findMany({ where: { organizationId: orgId }, select: { status: true } }),
+    ctx.permissions.has("drivers:read") ? db.driver.count({ where: { ...driverScope(ctx), status: "ACTIVE" } }) : Promise.resolve(0),
+    ctx.permissions.has("vehicles:read") ? db.vehicle.count({ where: { ...vehicleScope(ctx), status: "ACTIVE" } }) : Promise.resolve(0),
+    db.complianceTask.findMany({ where: taskWhere, select: { status: true } }),
     db.complianceTask.findMany({
-      where: { organizationId: orgId, dueOn: { gte: today, lte: in30 }, status: { notIn: ["COMPLETED", "NOT_APPLICABLE"] } },
+      where: { AND: [taskWhere, { dueOn: { gte: today, lte: in30 }, status: { notIn: ["COMPLETED", "NOT_APPLICABLE"] } }] },
       orderBy: { dueOn: "asc" },
       take: 5,
       select: { id: true, title: true, dueOn: true, status: true },
     }),
-    db.document.count({
-      where: { organizationId: orgId, deletedAt: null, OR: [{ expiresOn: { lte: in30 } }, { status: { in: ["PENDING_SCAN", "QUARANTINED"] } }] },
-    }),
-    db.auditLog.findMany({
-      where: { organizationId: orgId },
-      orderBy: { createdAt: "desc" },
-      take: 6,
-      select: { id: true, action: true, createdAt: true, actor: { select: { name: true } } },
-    }),
+    db.document.count({ where: { AND: [docWhere, { OR: [{ expiresOn: { lte: in30 } }, { status: { in: ["PENDING_SCAN", "QUARANTINED"] } }] }] } }),
+    db.document.count({ where: docWhere }),
+    ctx.permissions.has("org:read")
+      ? db.auditLog.findMany({
+          where: { organizationId: orgId },
+          orderBy: { createdAt: "desc" },
+          take: 6,
+          select: { id: true, action: true, createdAt: true, actor: { select: { name: true } } },
+        })
+      : Promise.resolve([]),
     db.subscription.findFirst({
       where: { organizationId: orgId, status: { in: ["ACTIVE", "TRIALING", "PAST_DUE"] } },
       include: { plan: { select: { name: true, key: true } } },
@@ -103,7 +111,7 @@ export async function getOrganizationOverview(ctx: TenantContext) {
     }),
   ]);
   const overdue = tasks.filter((t) => t.status === "OVERDUE").length;
-  return { org, activeDrivers, activeVehicles, taskStatuses: tasks.map((t) => t.status), upcoming, overdue, docsAttention, activity, subscription, specialist };
+  return { org, activeDrivers, activeVehicles, taskStatuses: tasks.map((t) => t.status), upcoming, overdue, docsAttention, documents, activity, subscription, specialist };
 }
 
 // ── Team management ──────────────────────────────────────────────

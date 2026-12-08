@@ -30,6 +30,18 @@ const STATUS_MAP: Record<string, SubscriptionStatus> = {
 const idOf = (v: string | { id: string } | null | undefined) => (typeof v === "string" ? v : v?.id ?? null);
 const fromUnix = (s: number | null | undefined) => (s ? new Date(s * 1000) : null);
 
+/**
+ * Out-of-order protection. Stripe does not guarantee delivery order, so each subscription remembers the
+ * creation time of the newest event that changed its state. Older events still record facts (invoices,
+ * payments) but never roll the subscription state back. A canceled subscription is terminal in Stripe
+ * and is never revived by a late event.
+ */
+const LIVE: SubscriptionStatus[] = ["ACTIVE", "TRIALING", "PAST_DUE"];
+function isStale(sub: { lastStripeEventAt: Date | null }, eventAt: Date) {
+  return Boolean(sub.lastStripeEventAt && eventAt < sub.lastStripeEventAt);
+}
+const newer = (a: Date | null, b: Date) => (a && a > b ? a : b);
+
 export async function processStripeEvent(event: Stripe.Event, provider: PaymentProvider): Promise<WebhookOutcome> {
   const obj = event.data.object as { id?: string; object?: string };
   const minimal = { id: event.id, type: event.type, created: event.created, livemode: event.livemode, object: obj.object ?? null, objectId: obj.id ?? null } as Prisma.InputJsonValue;
@@ -51,7 +63,7 @@ export async function processStripeEvent(event: Stripe.Event, provider: PaymentP
 
   const emails: PendingEmail[] = [];
   try {
-    const handled = await handle(event, provider, emails);
+    const handled = await handle(event, provider, emails, new Date(event.created * 1000));
     await db.webhookEvent.update({ where: { id: record.id }, data: { status: handled ? "PROCESSED" : "IGNORED", processedAt: new Date(), error: null } });
   } catch (err) {
     await db.webhookEvent.update({ where: { id: record.id }, data: { status: "FAILED", error: String(err).slice(0, 1000) } });
@@ -67,27 +79,27 @@ export async function processStripeEvent(event: Stripe.Event, provider: PaymentP
   return { status: "processed", type: event.type };
 }
 
-async function handle(event: Stripe.Event, provider: PaymentProvider, emails: PendingEmail[]): Promise<boolean> {
+async function handle(event: Stripe.Event, provider: PaymentProvider, emails: PendingEmail[], eventAt: Date): Promise<boolean> {
   switch (event.type) {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded":
-      await onCheckoutCompleted(event.data.object, event.livemode);
+      await onCheckoutCompleted(event.data.object, event.livemode, eventAt);
       return true;
     case "checkout.session.expired":
       await onCheckoutExpired(event.data.object);
       return true;
     case "invoice.paid":
-      await onInvoicePaid(event.data.object, event.livemode, provider, emails);
+      await onInvoicePaid(event.data.object, event.livemode, provider, emails, eventAt);
       return true;
     case "invoice.payment_failed":
-      await onInvoiceFailed(event.data.object, event.livemode, emails);
+      await onInvoiceFailed(event.data.object, event.livemode, emails, eventAt);
       return true;
     case "customer.subscription.created":
     case "customer.subscription.updated":
-      await syncSubscription(event.data.object);
+      await syncSubscription(event.data.object, eventAt);
       return true;
     case "customer.subscription.deleted":
-      await onSubscriptionDeleted(event.data.object, event.livemode, emails);
+      await onSubscriptionDeleted(event.data.object, event.livemode, emails, eventAt);
       return true;
     case "charge.refunded":
       await onChargeRefunded(event.data.object);
@@ -127,7 +139,7 @@ async function findLocalSubscription(stripeSubscriptionId: string | null, metada
   return null;
 }
 
-async function onCheckoutCompleted(s: Stripe.Checkout.Session, livemode: boolean) {
+async function onCheckoutCompleted(s: Stripe.Checkout.Session, livemode: boolean, eventAt: Date) {
   const orgId = s.metadata?.organizationId;
   if (!orgId) return;
   const customerId = idOf(s.customer);
@@ -142,7 +154,7 @@ async function onCheckoutCompleted(s: Stripe.Checkout.Session, livemode: boolean
         where: { id: sub.id },
         data: {
           stripeSubscriptionId: idOf(s.subscription) ?? sub.stripeSubscriptionId, livemode,
-          ...(paid && sub.status === "INCOMPLETE" ? { status: "ACTIVE", activatedAt: sub.activatedAt ?? new Date() } : {}),
+          ...(paid && sub.status === "INCOMPLETE" ? { status: "ACTIVE", activatedAt: sub.activatedAt ?? new Date(), lastStripeEventAt: newer(sub.lastStripeEventAt, eventAt) } : {}),
         },
       });
       // Any other abandoned checkout attempts for this org are closed.
@@ -198,7 +210,7 @@ async function upsertInvoice(tx: Prisma.TransactionClient, inv: Stripe.Invoice, 
   return tx.invoice.upsert({ where: { stripeInvoiceId: inv.id! }, update: data, create: { ...data, stripeInvoiceId: inv.id! } });
 }
 
-async function onInvoicePaid(inv: Stripe.Invoice, livemode: boolean, provider: PaymentProvider, emails: PendingEmail[]) {
+async function onInvoicePaid(inv: Stripe.Invoice, livemode: boolean, provider: PaymentProvider, emails: PendingEmail[], eventAt: Date) {
   const ref = invoiceSubscriptionRef(inv);
   const sub = await findLocalSubscription(ref.stripeSubscriptionId, ref.metadata);
   if (!sub) {
@@ -208,6 +220,9 @@ async function onInvoicePaid(inv: Stripe.Invoice, livemode: boolean, provider: P
   const paymentIntentId = inv.amount_paid > 0 ? await provider.getInvoicePaymentIntentId(inv.id!) : null;
   const period = invoicePeriod(inv);
   const isFirst = inv.billing_reason === "subscription_create" || !sub.activatedAt;
+  // The payment is always recorded; the subscription state only moves forward.
+  const mayChangeState = sub.status !== "CANCELED" && !isStale(sub, eventAt);
+  if (!mayChangeState) logger.warn("stripe.invoice_paid_state_skipped", { invoice: inv.id, status: sub.status });
   const result = await db.$transaction(async (tx) => {
     const invoice = await upsertInvoice(tx, inv, sub.organizationId, sub.id, "PAID", livemode);
     let txn = null;
@@ -218,20 +233,25 @@ async function onInvoicePaid(inv: Stripe.Invoice, livemode: boolean, provider: P
         ? await tx.paymentTransaction.update({ where: { id: existingByPi.id }, data: { ...data, stripeInvoiceId: inv.id } })
         : await tx.paymentTransaction.upsert({ where: { stripeInvoiceId: inv.id! }, update: data, create: { ...data, stripeInvoiceId: inv.id } });
     }
-    // Close any other live subscription first (one live subscription per organization).
-    await tx.subscription.updateMany({
-      where: { organizationId: sub.organizationId, id: { not: sub.id }, status: { in: ["ACTIVE", "TRIALING", "PAST_DUE"] } },
-      data: { status: "CANCELED", canceledAt: new Date(), cancellationReason: "replaced" },
-    });
-    await tx.subscription.update({
-      where: { id: sub.id },
-      data: {
-        status: "ACTIVE", activatedAt: sub.activatedAt ?? new Date(), lastPaymentFailedAt: null, livemode,
-        stripeSubscriptionId: sub.stripeSubscriptionId ?? ref.stripeSubscriptionId,
-        ...(period.start ? { currentPeriodStart: period.start } : {}), ...(period.end ? { currentPeriodEnd: period.end } : {}),
-      },
-    });
-    await tx.organization.updateMany({ where: { id: sub.organizationId, status: "ONBOARDING" }, data: { status: "ACTIVE" } });
+    if (mayChangeState) {
+      // Close any other live subscription first (one live subscription per organization).
+      await tx.subscription.updateMany({
+        where: { organizationId: sub.organizationId, id: { not: sub.id }, status: { in: LIVE } },
+        data: { status: "CANCELED", canceledAt: new Date(), cancellationReason: "replaced" },
+      });
+      await tx.subscription.update({
+        where: { id: sub.id },
+        data: {
+          status: "ACTIVE", activatedAt: sub.activatedAt ?? new Date(), lastPaymentFailedAt: null, livemode, lastStripeEventAt: newer(sub.lastStripeEventAt, eventAt),
+          stripeSubscriptionId: sub.stripeSubscriptionId ?? ref.stripeSubscriptionId,
+          ...(period.start ? { currentPeriodStart: period.start } : {}),
+          ...(period.end && (!sub.currentPeriodEnd || period.end > sub.currentPeriodEnd) ? { currentPeriodEnd: period.end } : {}),
+        },
+      });
+      await tx.organization.updateMany({ where: { id: sub.organizationId, status: "ONBOARDING" }, data: { status: "ACTIVE" } });
+    } else if (!sub.activatedAt) {
+      await tx.subscription.update({ where: { id: sub.id }, data: { activatedAt: new Date() } });
+    }
     await recordFunnelEvent(
       {
         name: isFirst ? "first_payment" : "renewal", dedupeKey: `purchase:${inv.id}`, organizationId: sub.organizationId,
@@ -257,10 +277,17 @@ async function onInvoicePaid(inv: Stripe.Invoice, livemode: boolean, provider: P
   }
 }
 
-async function onInvoiceFailed(inv: Stripe.Invoice, livemode: boolean, emails: PendingEmail[]) {
+async function onInvoiceFailed(inv: Stripe.Invoice, livemode: boolean, emails: PendingEmail[], eventAt: Date) {
   const ref = invoiceSubscriptionRef(inv);
   const sub = await findLocalSubscription(ref.stripeSubscriptionId, ref.metadata);
   if (!sub) return;
+  // A failure that arrives after the same invoice was paid is history, not news.
+  const alreadyPaid = await db.invoice.findFirst({ where: { stripeInvoiceId: inv.id!, status: "PAID" }, select: { id: true } });
+  if (alreadyPaid) {
+    logger.info("stripe.invoice_failed_after_paid", { invoice: inv.id });
+    return;
+  }
+  const mayChangeState = sub.status !== "CANCELED" && !isStale(sub, eventAt);
   await db.$transaction(async (tx) => {
     const invoice = await upsertInvoice(tx, inv, sub.organizationId, sub.id, "OPEN", livemode);
     const existing = await tx.paymentTransaction.findUnique({ where: { stripeInvoiceId: inv.id! } });
@@ -271,11 +298,12 @@ async function onInvoiceFailed(inv: Stripe.Invoice, livemode: boolean, emails: P
     } else if (existing.status !== "SUCCEEDED") {
       await tx.paymentTransaction.update({ where: { id: existing.id }, data: { status: "FAILED", occurredAt: new Date() } });
     }
-    // A failed renewal moves an active plan to past due (access continues while Stripe retries).
-    if (sub.status === "ACTIVE" || sub.status === "TRIALING") {
-      await tx.subscription.update({ where: { id: sub.id }, data: { status: "PAST_DUE", lastPaymentFailedAt: new Date() } });
-    } else {
-      await tx.subscription.update({ where: { id: sub.id }, data: { lastPaymentFailedAt: new Date() } });
+    // A failed renewal moves an active plan to past due. Access continues for the configured grace
+    // period, counted from the first failure (retries don't extend it).
+    if (mayChangeState && (sub.status === "ACTIVE" || sub.status === "TRIALING")) {
+      await tx.subscription.update({ where: { id: sub.id }, data: { status: "PAST_DUE", lastPaymentFailedAt: eventAt, lastStripeEventAt: newer(sub.lastStripeEventAt, eventAt) } });
+    } else if (mayChangeState && !sub.lastPaymentFailedAt) {
+      await tx.subscription.update({ where: { id: sub.id }, data: { lastPaymentFailedAt: eventAt } });
     }
     await recordFunnelEvent({ name: "payment_failed", dedupeKey: `payment_failed:${inv.id}:${inv.attempt_count}`, organizationId: sub.organizationId, valueCents: inv.amount_due, currency: inv.currency, livemode, properties: { attempt: inv.attempt_count } }, tx);
     await writeAuditLog({ action: "billing.invoice.payment_failed", organizationId: sub.organizationId, targetType: "invoice", targetId: invoice.id, metadata: { attempt: inv.attempt_count } }, tx);
@@ -285,10 +313,18 @@ async function onInvoiceFailed(inv: Stripe.Invoice, livemode: boolean, emails: P
   }
 }
 
-async function syncSubscription(s: Stripe.Subscription) {
+async function syncSubscription(s: Stripe.Subscription, eventAt: Date) {
   const sub = await findLocalSubscription(s.id, s.metadata);
   if (!sub) {
     logger.warn("stripe.subscription_unmatched", { subscription: s.id });
+    return;
+  }
+  if (isStale(sub, eventAt)) {
+    logger.info("stripe.subscription_event_stale", { subscription: s.id, eventAt: eventAt.toISOString() });
+    return;
+  }
+  if (sub.status === "CANCELED" && STATUS_MAP[s.status] !== "CANCELED") {
+    logger.warn("stripe.subscription_revive_blocked", { subscription: s.id, remote: s.status });
     return;
   }
   const item = s.items.data[0];
@@ -303,6 +339,9 @@ async function syncSubscription(s: Stripe.Subscription) {
     currentPeriodStart: fromUnix(item?.current_period_start) ?? sub.currentPeriodStart,
     currentPeriodEnd: fromUnix(item?.current_period_end) ?? sub.currentPeriodEnd,
     livemode: s.livemode,
+    lastStripeEventAt: newer(sub.lastStripeEventAt, eventAt),
+    // Past due → active (payment recovered) clears the failure; a new failure starts a new grace period.
+    ...(status !== "PAST_DUE" ? { lastPaymentFailedAt: null } : !sub.lastPaymentFailedAt ? { lastPaymentFailedAt: eventAt } : {}),
     ...(status === "ACTIVE" && !sub.activatedAt ? { activatedAt: new Date() } : {}),
   };
   if (priceId && priceId !== sub.stripePriceId) {
@@ -314,8 +353,8 @@ async function syncSubscription(s: Stripe.Subscription) {
     }
   }
   await db.$transaction(async (tx) => {
-    if (status === "ACTIVE" || status === "TRIALING" || status === "PAST_DUE") {
-      await tx.subscription.updateMany({ where: { organizationId: sub.organizationId, id: { not: sub.id }, status: { in: ["ACTIVE", "TRIALING", "PAST_DUE"] } }, data: { status: "CANCELED", canceledAt: new Date(), cancellationReason: "replaced" } });
+    if (LIVE.includes(status)) {
+      await tx.subscription.updateMany({ where: { organizationId: sub.organizationId, id: { not: sub.id }, status: { in: LIVE } }, data: { status: "CANCELED", canceledAt: new Date(), cancellationReason: "replaced" } });
     }
     await tx.subscription.update({ where: { id: sub.id }, data });
     if (mapped && mapped.plan.id !== sub.planId) {
@@ -324,12 +363,14 @@ async function syncSubscription(s: Stripe.Subscription) {
   });
 }
 
-async function onSubscriptionDeleted(s: Stripe.Subscription, livemode: boolean, emails: PendingEmail[]) {
+async function onSubscriptionDeleted(s: Stripe.Subscription, livemode: boolean, emails: PendingEmail[], eventAt: Date) {
   const sub = await findLocalSubscription(s.id, s.metadata);
   if (!sub) return;
+  if (sub.status === "CANCELED" && sub.canceledAt) return; // already recorded (duplicate or replaced)
   const endedAt = fromUnix(s.ended_at) ?? fromUnix(s.canceled_at) ?? new Date();
   await db.$transaction(async (tx) => {
-    await tx.subscription.update({ where: { id: sub.id }, data: { status: "CANCELED", canceledAt: endedAt, cancelAtPeriodEnd: false } });
+    // Deletion is final and always wins, even over newer-looking local state.
+    await tx.subscription.update({ where: { id: sub.id }, data: { status: "CANCELED", canceledAt: endedAt, cancelAtPeriodEnd: false, lastStripeEventAt: newer(sub.lastStripeEventAt, eventAt) } });
     await recordFunnelEvent({ name: "cancellation", dedupeKey: `cancellation:${s.id}`, organizationId: sub.organizationId, livemode, properties: { plan: sub.plan.key, reason: s.cancellation_details?.reason ?? null } }, tx);
     await writeAuditLog({ action: "billing.subscription.ended", organizationId: sub.organizationId, targetType: "subscription", targetId: sub.id }, tx);
   });
@@ -384,7 +425,8 @@ export async function reconcileSubscriptions(provider: PaymentProvider, limit = 
   for (const s of subs) {
     try {
       const remote = await provider.retrieveSubscription(s.stripeSubscriptionId!);
-      await syncSubscription(remote);
+      // A fresh fetch is authoritative: it is newer than any event already applied.
+      await syncSubscription(remote, new Date());
       synced++;
     } catch (err) {
       errors.push(`${s.id}: ${String(err).slice(0, 200)}`);

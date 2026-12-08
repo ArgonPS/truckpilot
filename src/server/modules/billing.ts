@@ -8,6 +8,7 @@ import { recordFunnelEvent, type RequestAttribution, persistAttribution } from "
 import { getSetting } from "@/server/settings";
 import { brand } from "@/config/brand";
 import { formatCents } from "@/lib/format";
+import { ACCESS_MESSAGES, computeAccess, type AccessState } from "@/lib/access";
 
 export class BillingError extends Error {
   constructor(message: string, readonly code: string = "billing_error") {
@@ -52,32 +53,47 @@ export interface Entitlements {
   features: ReadonlySet<string>;
   includedVehicles: number;
   includedDrivers: number;
+  access: AccessState;
 }
 
-export async function getEntitlements(organizationId: string): Promise<Entitlements> {
-  const sub = await db.subscription.findFirst({
-    where: { organizationId, status: { in: ENTITLED_STATUSES } },
-    include: { plan: { include: { entitlements: { where: { enabled: true } } } } },
-    orderBy: { createdAt: "desc" },
-  });
-  if (!sub) return { planKey: null, planName: null, status: null, features: new Set(), includedVehicles: 0, includedDrivers: 0 };
+/**
+ * Paid features come from the newest live subscription, but only while access rules allow writing
+ * (payment confirmed, inside the past-due grace period, renewal not lapsed). Otherwise the account is
+ * read-only: no features, records still viewable and exportable.
+ */
+export async function getEntitlements(organizationId: string, now = new Date()): Promise<Entitlements> {
+  const [live, latest, rules] = await Promise.all([
+    db.subscription.findFirst({
+      where: { organizationId, status: { in: ENTITLED_STATUSES } },
+      include: { plan: { include: { entitlements: { where: { enabled: true } } } } },
+      orderBy: { createdAt: "desc" },
+    }),
+    db.subscription.findFirst({ where: { organizationId, activatedAt: { not: null } }, orderBy: { activatedAt: "desc" } }),
+    getSetting("billing.access"),
+  ]);
+  const access = computeAccess(live, latest, rules, now);
+  if (!live || !access.canWrite) {
+    return { planKey: live?.plan.key ?? null, planName: live?.plan.name ?? null, status: live?.status ?? latest?.status ?? null, features: new Set(), includedVehicles: 0, includedDrivers: 0, access };
+  }
   return {
-    planKey: sub.plan.key, planName: sub.plan.name, status: sub.status,
-    features: new Set(sub.plan.entitlements.map((e) => e.key)),
-    includedVehicles: sub.plan.includedVehicles + sub.extraVehicles,
-    includedDrivers: sub.plan.includedDrivers + sub.extraDrivers,
+    planKey: live.plan.key, planName: live.plan.name, status: live.status,
+    features: new Set(live.plan.entitlements.map((e) => e.key)),
+    includedVehicles: live.plan.includedVehicles + live.extraVehicles,
+    includedDrivers: live.plan.includedDrivers + live.extraDrivers,
+    access,
   };
 }
 
 export class EntitlementError extends Error {
-  constructor(readonly feature: string) {
-    super("Your current plan doesn't include this feature.");
+  constructor(readonly feature: string, message = "Your current plan doesn't include this feature.") {
+    super(message);
     this.name = "EntitlementError";
   }
 }
 
 export async function assertEntitlement(organizationId: string, feature: string) {
   const e = await getEntitlements(organizationId);
+  if (!e.access.canWrite) throw new EntitlementError(feature, ACCESS_MESSAGES[e.access.reason]);
   if (!e.features.has(feature)) throw new EntitlementError(feature);
   return e;
 }

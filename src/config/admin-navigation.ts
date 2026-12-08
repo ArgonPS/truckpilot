@@ -12,7 +12,7 @@ export const adminNavigation: { href: string; label: string; permission: Platfor
   { href: "/admin/email-templates", label: "Email templates", permission: "admin:content:manage", available: true },
   { href: "/admin/settings", label: "Settings", permission: "admin:settings:manage", available: true },
   { href: "/admin/audit-log", label: "Audit log", permission: "admin:audit:read", available: true },
-  { href: "/admin/support", label: "Support", permission: "admin:support:manage", available: false },
+  { href: "/admin/support", label: "Support", permission: "admin:support:manage", available: true },
   { href: "/admin/content", label: "Content", permission: "admin:content:manage", available: false },
   { href: "/admin/partners", label: "Partners", permission: "admin:partners:manage", available: false },
   { href: "/admin/staff", label: "Staff", permission: "admin:staff:manage", available: false },

@@ -311,44 +311,44 @@ model User {
   createdAt        DateTime     @default(now()) @map("created_at")
   updatedAt        DateTime     @updatedAt @map("updated_at")
 
-  sessions           Session[]
-  accounts           Account[]
-  twoFactors         TwoFactor[]
-  memberships        OrganizationMember[]
-  specialistProfile  Specialist?
-  taskComments       TaskComment[]
-  assignedTasks      ComplianceTask[]     @relation("TaskAssignee")
-  uploadedDocuments  Document[]           @relation("DocumentUploader")
-  uploadedVersions   DocumentVersion[]
-  documentReviews    DocumentReview[]     @relation("DocumentReviewer")
-  supportMessages    SupportMessage[]
-  assignedTickets    SupportTicket[]      @relation("TicketAssignee")
-  createdTickets     SupportTicket[]      @relation("TicketCreator")
-  notifications      Notification[]
-  notificationPrefs  NotificationPreference[]
-  consentRecords     ConsentRecord[]
-  auditLogs          AuditLog[]
-  quizAttempts       QuizAttempt[]
-  courseProgress     CourseProgress[]
-  certificates       Certificate[]
-  invitationsSent    OrganizationMember[] @relation("MemberInviter")
+  sessions              Session[]
+  accounts              Account[]
+  twoFactors            TwoFactor[]
+  memberships           OrganizationMember[]
+  specialistProfile     Specialist?
+  taskComments          TaskComment[]
+  assignedTasks         ComplianceTask[]         @relation("TaskAssignee")
+  uploadedDocuments     Document[]               @relation("DocumentUploader")
+  uploadedVersions      DocumentVersion[]
+  documentReviews       DocumentReview[]         @relation("DocumentReviewer")
+  supportMessages       SupportMessage[]
+  assignedTickets       SupportTicket[]          @relation("TicketAssignee")
+  createdTickets        SupportTicket[]          @relation("TicketCreator")
+  notifications         Notification[]
+  notificationPrefs     NotificationPreference[]
+  consentRecords        ConsentRecord[]
+  auditLogs             AuditLog[]
+  quizAttempts          QuizAttempt[]
+  courseProgress        CourseProgress[]
+  certificates          Certificate[]
+  invitationsSent       OrganizationMember[]     @relation("MemberInviter")
   paymentAuthorizations PaymentAuthorization[]
-  ruleVersionsAuthored ComplianceRuleVersion[]
+  ruleVersionsAuthored  ComplianceRuleVersion[]
 
   @@map("users")
 }
 
 model Session {
-  id                   String    @id @default(uuid()) @db.Uuid
-  userId               String    @map("user_id") @db.Uuid
-  token                String    @unique
-  expiresAt            DateTime  @map("expires_at")
-  ipAddress            String?   @map("ip_address")
-  userAgent            String?   @map("user_agent")
-  activeOrganizationId String?   @map("active_organization_id") @db.Uuid
-  createdAt            DateTime  @default(now()) @map("created_at")
-  updatedAt            DateTime  @updatedAt @map("updated_at")
-  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                   String   @id @default(uuid()) @db.Uuid
+  userId               String   @map("user_id") @db.Uuid
+  token                String   @unique
+  expiresAt            DateTime @map("expires_at")
+  ipAddress            String?  @map("ip_address")
+  userAgent            String?  @map("user_agent")
+  activeOrganizationId String?  @map("active_organization_id") @db.Uuid
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@map("sessions")
@@ -387,14 +387,14 @@ model Verification {
 }
 
 model TwoFactor {
-  id          String  @id @default(uuid()) @db.Uuid
-  userId      String  @map("user_id") @db.Uuid
-  secret      String
-  backupCodes String  @map("backup_codes")
-  verified    Boolean @default(true)
+  id                      String    @id @default(uuid()) @db.Uuid
+  userId                  String    @map("user_id") @db.Uuid
+  secret                  String
+  backupCodes             String    @map("backup_codes")
+  verified                Boolean   @default(true)
   failedVerificationCount Int       @default(0) @map("failed_verification_count")
   lockedUntil             DateTime? @map("locked_until")
-  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([secret])
@@ -415,14 +415,14 @@ model RateLimit {
 // ─────────────────────────────────────────────────────────────
 
 model Role {
-  id          String           @id @default(uuid()) @db.Uuid
-  key         String           @unique // e.g. org.owner, platform.super_admin
+  id          String               @id @default(uuid()) @db.Uuid
+  key         String               @unique // e.g. org.owner, platform.super_admin
   name        String
   description String?
   scope       RoleScope
-  isSystem    Boolean          @default(true) @map("is_system")
-  createdAt   DateTime         @default(now()) @map("created_at")
-  updatedAt   DateTime         @updatedAt @map("updated_at")
+  isSystem    Boolean              @default(true) @map("is_system")
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
   permissions RolePermission[]
   members     OrganizationMember[]
 
@@ -454,54 +454,57 @@ model RolePermission {
 // ─────────────────────────────────────────────────────────────
 
 model Organization {
-  id              String             @id @default(uuid()) @db.Uuid
-  name            String
-  slug            String             @unique
-  status          OrganizationStatus @default(ONBOARDING)
-  usdotNumber     String?            @map("usdot_number")
-  mcNumber        String?            @map("mc_number")
-  phone           String?
-  addressLine1    String?            @map("address_line1")
-  addressLine2    String?            @map("address_line2")
-  city            String?
-  state           String?
-  postalCode      String?            @map("postal_code")
-  timezone        String             @default("America/Chicago")
-  stripeCustomerId String?           @unique @map("stripe_customer_id")
-  suspendedAt     DateTime?          @map("suspended_at")
-  suspendedReason String?            @map("suspended_reason")
-  createdAt       DateTime           @default(now()) @map("created_at")
-  updatedAt       DateTime           @updatedAt @map("updated_at")
-  deletedAt       DateTime?          @map("deleted_at")
+  id                       String             @id @default(uuid()) @db.Uuid
+  name                     String
+  slug                     String             @unique
+  status                   OrganizationStatus @default(ONBOARDING)
+  usdotNumber              String?            @map("usdot_number")
+  mcNumber                 String?            @map("mc_number")
+  phone                    String?
+  addressLine1             String?            @map("address_line1")
+  addressLine2             String?            @map("address_line2")
+  city                     String?
+  state                    String?
+  postalCode               String?            @map("postal_code")
+  timezone                 String             @default("America/Chicago")
+  // Customer-confirmed operating facts used by the rules engine (null/missing = unknown, never assumed).
+  complianceFacts          Json               @default("{}") @map("compliance_facts")
+  complianceFactsUpdatedAt DateTime?          @map("compliance_facts_updated_at")
+  stripeCustomerId         String?            @unique @map("stripe_customer_id")
+  suspendedAt              DateTime?          @map("suspended_at")
+  suspendedReason          String?            @map("suspended_reason")
+  createdAt                DateTime           @default(now()) @map("created_at")
+  updatedAt                DateTime           @updatedAt @map("updated_at")
+  deletedAt                DateTime?          @map("deleted_at")
 
-  members              OrganizationMember[]
-  carrierProfile       CarrierProfile?
-  onboardingResponses  OnboardingResponse[]
-  drivers              Driver[]
-  vehicles             Vehicle[]
+  members                  OrganizationMember[]
+  carrierProfile           CarrierProfile?
+  onboardingResponses      OnboardingResponse[]
+  drivers                  Driver[]
+  vehicles                 Vehicle[]
   driverVehicleAssignments DriverVehicleAssignment[]
-  documents            Document[]
-  complianceTasks      ComplianceTask[]
-  assessments          ComplianceAssessment[]
-  inspectionRecords    InspectionRecord[]
-  maintenanceRecords   MaintenanceRecord[]
-  auditPreparations    AuditPreparation[]
-  courseProgress       CourseProgress[]
-  certificates         Certificate[]
-  subscriptions        Subscription[]
-  paymentTransactions  PaymentTransaction[]
-  paymentAuthorizations PaymentAuthorization[]
-  invoices             Invoice[]
-  refunds              Refund[]
-  serviceOrders        ServiceOrder[]
-  specialistAssignments SpecialistAssignment[]
-  supportTickets       SupportTicket[]
-  notifications        Notification[]
-  affiliateClicks      AffiliateClick[]
-  affiliateConversions AffiliateConversion[]
-  marketingAttributions MarketingAttribution[]
-  consentRecords       ConsentRecord[]
-  auditLogs            AuditLog[]
+  documents                Document[]
+  complianceTasks          ComplianceTask[]
+  assessments              ComplianceAssessment[]
+  inspectionRecords        InspectionRecord[]
+  maintenanceRecords       MaintenanceRecord[]
+  auditPreparations        AuditPreparation[]
+  courseProgress           CourseProgress[]
+  certificates             Certificate[]
+  subscriptions            Subscription[]
+  paymentTransactions      PaymentTransaction[]
+  paymentAuthorizations    PaymentAuthorization[]
+  invoices                 Invoice[]
+  refunds                  Refund[]
+  serviceOrders            ServiceOrder[]
+  specialistAssignments    SpecialistAssignment[]
+  supportTickets           SupportTicket[]
+  notifications            Notification[]
+  affiliateClicks          AffiliateClick[]
+  affiliateConversions     AffiliateConversion[]
+  marketingAttributions    MarketingAttribution[]
+  consentRecords           ConsentRecord[]
+  auditLogs                AuditLog[]
 
   @@index([usdotNumber])
   @@index([status])
@@ -525,14 +528,14 @@ model OrganizationMember {
   updatedAt        DateTime     @updatedAt @map("updated_at")
   revokedAt        DateTime?    @map("revoked_at")
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user         User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role         Role         @relation(fields: [roleId], references: [id])
-  invitedBy    User?        @relation("MemberInviter", fields: [invitedById], references: [id], onDelete: SetNull)
-  driver       Driver?      @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user             User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role             Role         @relation(fields: [roleId], references: [id])
+  invitedBy        User?        @relation("MemberInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+  driver           Driver?      @relation(fields: [driverId], references: [id], onDelete: SetNull)
   // Fleet managers can be limited to specific drivers/vehicles.
-  scopedDriverIds  String[] @default([]) @map("scoped_driver_ids") @db.Uuid
-  scopedVehicleIds String[] @default([]) @map("scoped_vehicle_ids") @db.Uuid
+  scopedDriverIds  String[]     @default([]) @map("scoped_driver_ids") @db.Uuid
+  scopedVehicleIds String[]     @default([]) @map("scoped_vehicle_ids") @db.Uuid
 
   @@unique([organizationId, userId])
   @@index([userId])
@@ -545,27 +548,27 @@ model OrganizationMember {
 // ─────────────────────────────────────────────────────────────
 
 model CarrierProfile {
-  id                  String           @id @default(uuid()) @db.Uuid
-  organizationId      String           @unique @map("organization_id") @db.Uuid
-  usdotNumber         String?          @map("usdot_number")
-  legalName           String?          @map("legal_name")
-  dbaName             String?          @map("dba_name")
-  mcNumber            String?          @map("mc_number")
-  carrierOperation    CarrierOperation @default(UNKNOWN) @map("carrier_operation")
-  operatingAuthorityStatus String?     @map("operating_authority_status")
-  powerUnits          Int?             @map("power_units")
-  driverCount         Int?             @map("driver_count")
-  safetyRating        String?          @map("safety_rating")
-  physicalAddress     Json?            @map("physical_address")
-  cargoTypes          String[]         @default([]) @map("cargo_types")
-  hazmat              Boolean?
+  id                       String           @id @default(uuid()) @db.Uuid
+  organizationId           String           @unique @map("organization_id") @db.Uuid
+  usdotNumber              String?          @map("usdot_number")
+  legalName                String?          @map("legal_name")
+  dbaName                  String?          @map("dba_name")
+  mcNumber                 String?          @map("mc_number")
+  carrierOperation         CarrierOperation @default(UNKNOWN) @map("carrier_operation")
+  operatingAuthorityStatus String?          @map("operating_authority_status")
+  powerUnits               Int?             @map("power_units")
+  driverCount              Int?             @map("driver_count")
+  safetyRating             String?          @map("safety_rating")
+  physicalAddress          Json?            @map("physical_address")
+  cargoTypes               String[]         @default([]) @map("cargo_types")
+  hazmat                   Boolean?
   // Per-field provenance: { legalName: "PUBLIC_RECORD", powerUnits: "CUSTOMER_PROVIDED" }
-  fieldProvenance     Json             @default("{}") @map("field_provenance")
-  customerConfirmedAt DateTime?        @map("customer_confirmed_at")
-  lastSyncedAt        DateTime?        @map("last_synced_at")
-  lastSyncSource      String?          @map("last_sync_source")
-  createdAt           DateTime         @default(now()) @map("created_at")
-  updatedAt           DateTime         @updatedAt @map("updated_at")
+  fieldProvenance          Json             @default("{}") @map("field_provenance")
+  customerConfirmedAt      DateTime?        @map("customer_confirmed_at")
+  lastSyncedAt             DateTime?        @map("last_synced_at")
+  lastSyncSource           String?          @map("last_sync_source")
+  createdAt                DateTime         @default(now()) @map("created_at")
+  updatedAt                DateTime         @updatedAt @map("updated_at")
 
   organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   snapshots    CarrierDataSnapshot[]
@@ -594,27 +597,27 @@ model CarrierDataSnapshot {
 
 // Onboarding answers may precede an organization (anonymous assessment).
 model OnboardingResponse {
-  id             String        @id @default(uuid()) @db.Uuid
-  organizationId String?       @map("organization_id") @db.Uuid
-  sessionKey     String        @map("session_key") // anonymous funnel key (random, httpOnly cookie)
-  usdotNumber    String?       @map("usdot_number")
-  answers        Json
-  step           String        @default("questionnaire")
-  completedAt    DateTime?     @map("completed_at")
-  userId         String?       @map("user_id") @db.Uuid
-  visitorKey     String?       @map("visitor_key")
-  carrierSnapshotId String?    @map("carrier_snapshot_id") @db.Uuid
-  carrierConfirmedAt DateTime? @map("carrier_confirmed_at")
+  id                  String                 @id @default(uuid()) @db.Uuid
+  organizationId      String?                @map("organization_id") @db.Uuid
+  sessionKey          String                 @map("session_key") // anonymous funnel key (random, httpOnly cookie)
+  usdotNumber         String?                @map("usdot_number")
+  answers             Json
+  step                String                 @default("questionnaire")
+  completedAt         DateTime?              @map("completed_at")
+  userId              String?                @map("user_id") @db.Uuid
+  visitorKey          String?                @map("visitor_key")
+  carrierSnapshotId   String?                @map("carrier_snapshot_id") @db.Uuid
+  carrierConfirmedAt  DateTime?              @map("carrier_confirmed_at")
   // Abandoned-onboarding recovery: only with explicit consent.
-  recoveryEmail     String?    @map("recovery_email")
-  recoveryConsentAt DateTime?  @map("recovery_consent_at")
-  recoveryTokenHash String?    @unique @map("recovery_token_hash")
-  recoveryEmailSentAt DateTime? @map("recovery_email_sent_at")
-  lastActivityAt DateTime      @default(now()) @map("last_activity_at")
-  createdAt      DateTime      @default(now()) @map("created_at")
-  updatedAt      DateTime      @updatedAt @map("updated_at")
-  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
-  assessments    ComplianceAssessment[]
+  recoveryEmail       String?                @map("recovery_email")
+  recoveryConsentAt   DateTime?              @map("recovery_consent_at")
+  recoveryTokenHash   String?                @unique @map("recovery_token_hash")
+  recoveryEmailSentAt DateTime?              @map("recovery_email_sent_at")
+  lastActivityAt      DateTime               @default(now()) @map("last_activity_at")
+  createdAt           DateTime               @default(now()) @map("created_at")
+  updatedAt           DateTime               @updatedAt @map("updated_at")
+  organization        Organization?          @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  assessments         ComplianceAssessment[]
 
   @@index([sessionKey])
   @@index([organizationId])
@@ -627,24 +630,28 @@ model OnboardingResponse {
 // ─────────────────────────────────────────────────────────────
 
 model Driver {
-  id                    String           @id @default(uuid()) @db.Uuid
-  organizationId        String           @map("organization_id") @db.Uuid
-  firstName             String           @map("first_name")
-  lastName              String           @map("last_name")
-  email                 String?
-  phone                 String?
-  status                DriverStatus     @default(ACTIVE)
-  employmentStatus      EmploymentStatus @default(EMPLOYEE) @map("employment_status")
-  employmentStartDate   DateTime?        @map("employment_start_date") @db.Date
-  licenseClass          String?          @map("license_class")
-  licenseJurisdiction   String?          @map("license_jurisdiction")
-  licenseExpiresOn      DateTime?        @map("license_expires_on") @db.Date
-  medicalCertExpiresOn  DateTime?        @map("medical_cert_expires_on") @db.Date
-  trainingStatus        String?          @map("training_status")
-  qualificationFileStatus String?        @map("qualification_file_status")
-  archivedAt            DateTime?        @map("archived_at")
-  createdAt             DateTime         @default(now()) @map("created_at")
-  updatedAt             DateTime         @updatedAt @map("updated_at")
+  id                       String           @id @default(uuid()) @db.Uuid
+  organizationId           String           @map("organization_id") @db.Uuid
+  firstName                String           @map("first_name")
+  lastName                 String           @map("last_name")
+  email                    String?
+  phone                    String?
+  status                   DriverStatus     @default(ACTIVE)
+  employmentStatus         EmploymentStatus @default(EMPLOYEE) @map("employment_status")
+  employmentStartDate      DateTime?        @map("employment_start_date") @db.Date
+  licenseClass             String?          @map("license_class")
+  licenseJurisdiction      String?          @map("license_jurisdiction")
+  licenseExpiresOn         DateTime?        @map("license_expires_on") @db.Date
+  medicalCertExpiresOn     DateTime?        @map("medical_cert_expires_on") @db.Date
+  cdlRequired              Boolean?         @map("cdl_required")
+  lastMvrReviewOn          DateTime?        @map("last_mvr_review_on") @db.Date
+  lastClearinghouseQueryOn DateTime?        @map("last_clearinghouse_query_on") @db.Date
+  notes                    String?
+  trainingStatus           String?          @map("training_status")
+  qualificationFileStatus  String?          @map("qualification_file_status")
+  archivedAt               DateTime?        @map("archived_at")
+  createdAt                DateTime         @default(now()) @map("created_at")
+  updatedAt                DateTime         @updatedAt @map("updated_at")
 
   organization Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   assignments  DriverVehicleAssignment[]
@@ -657,24 +664,28 @@ model Driver {
 }
 
 model Vehicle {
-  id                     String        @id @default(uuid()) @db.Uuid
-  organizationId         String        @map("organization_id") @db.Uuid
-  vin                    String?
-  unitNumber             String?       @map("unit_number")
-  type                   VehicleType   @default(TRACTOR)
-  make                   String?
-  model                  String?
-  year                   Int?
-  registrationJurisdiction String?     @map("registration_jurisdiction")
-  licensePlate           String?       @map("license_plate")
-  registrationExpiresOn  DateTime?     @map("registration_expires_on") @db.Date
-  inspectionExpiresOn    DateTime?     @map("inspection_expires_on") @db.Date
-  insuranceExpiresOn     DateTime?     @map("insurance_expires_on") @db.Date
-  odometerMiles          Int?          @map("odometer_miles")
-  status                 VehicleStatus @default(ACTIVE)
-  archivedAt             DateTime?     @map("archived_at")
-  createdAt              DateTime      @default(now()) @map("created_at")
-  updatedAt              DateTime      @updatedAt @map("updated_at")
+  id                       String        @id @default(uuid()) @db.Uuid
+  organizationId           String        @map("organization_id") @db.Uuid
+  vin                      String?
+  unitNumber               String?       @map("unit_number")
+  type                     VehicleType   @default(TRACTOR)
+  make                     String?
+  model                    String?
+  year                     Int?
+  registrationJurisdiction String?       @map("registration_jurisdiction")
+  licensePlate             String?       @map("license_plate")
+  registrationExpiresOn    DateTime?     @map("registration_expires_on") @db.Date
+  inspectionExpiresOn      DateTime?     @map("inspection_expires_on") @db.Date
+  insuranceExpiresOn       DateTime?     @map("insurance_expires_on") @db.Date
+  odometerMiles            Int?          @map("odometer_miles")
+  gvwrPounds               Int?          @map("gvwr_pounds")
+  iftaQualified            Boolean?      @map("ifta_qualified")
+  irpApportioned           Boolean?      @map("irp_apportioned")
+  notes                    String?
+  status                   VehicleStatus @default(ACTIVE)
+  archivedAt               DateTime?     @map("archived_at")
+  createdAt                DateTime      @default(now()) @map("created_at")
+  updatedAt                DateTime      @updatedAt @map("updated_at")
 
   organization       Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   assignments        DriverVehicleAssignment[]
@@ -752,37 +763,42 @@ model MaintenanceRecord {
 // ─────────────────────────────────────────────────────────────
 
 model Document {
-  id               String           @id @default(uuid()) @db.Uuid
-  organizationId   String           @map("organization_id") @db.Uuid
-  driverId         String?          @map("driver_id") @db.Uuid
-  vehicleId        String?          @map("vehicle_id") @db.Uuid
-  category         DocumentCategory
-  title            String
-  status           DocumentStatus   @default(PENDING_SCAN)
-  expiresOn        DateTime?        @map("expires_on") @db.Date
-  currentVersionId String?          @unique @map("current_version_id") @db.Uuid
-  uploadedById     String?          @map("uploaded_by_id") @db.Uuid
+  id                    String           @id @default(uuid()) @db.Uuid
+  organizationId        String           @map("organization_id") @db.Uuid
+  driverId              String?          @map("driver_id") @db.Uuid
+  vehicleId             String?          @map("vehicle_id") @db.Uuid
+  category              DocumentCategory
+  title                 String
+  description           String?
+  // Driver qualification file checklist item this document satisfies (settings key dq.checklist).
+  dqItemKey             String?          @map("dq_item_key")
+  status                DocumentStatus   @default(PENDING_SCAN)
+  expiresOn             DateTime?        @map("expires_on") @db.Date
+  currentVersionId      String?          @unique @map("current_version_id") @db.Uuid
+  uploadedById          String?          @map("uploaded_by_id") @db.Uuid
   // Extracted metadata (AI, later phase) stays unconfirmed until a human confirms it.
-  extractedData    Json?            @map("extracted_data")
-  extractionConfirmedAt DateTime?   @map("extraction_confirmed_at")
-  retentionUntil   DateTime?        @map("retention_until")
-  createdAt        DateTime         @default(now()) @map("created_at")
-  updatedAt        DateTime         @updatedAt @map("updated_at")
-  deletedAt        DateTime?        @map("deleted_at")
+  extractedData         Json?            @map("extracted_data")
+  extractionConfirmedAt DateTime?        @map("extraction_confirmed_at")
+  retentionUntil        DateTime?        @map("retention_until")
+  createdAt             DateTime         @default(now()) @map("created_at")
+  updatedAt             DateTime         @updatedAt @map("updated_at")
+  deletedAt             DateTime?        @map("deleted_at")
 
-  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  driver         Driver?           @relation(fields: [driverId], references: [id], onDelete: SetNull)
-  vehicle        Vehicle?          @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
-  uploadedBy     User?             @relation("DocumentUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
-  versions       DocumentVersion[] @relation("DocumentVersions")
-  currentVersion DocumentVersion?  @relation("CurrentVersion", fields: [currentVersionId], references: [id])
-  reviews        DocumentReview[]
-  taskLinks      TaskDocument[]
-  auditItems     AuditItem[]
+  organization          Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  driver                Driver?                @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  vehicle               Vehicle?               @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  uploadedBy            User?                  @relation("DocumentUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  versions              DocumentVersion[]      @relation("DocumentVersions")
+  currentVersion        DocumentVersion?       @relation("CurrentVersion", fields: [currentVersionId], references: [id])
+  reviews               DocumentReview[]
+  taskLinks             TaskDocument[]
+  auditItems            AuditItem[]
   serviceOrderDocuments ServiceOrderDocument[]
 
   @@index([organizationId, category])
   @@index([organizationId, expiresOn])
+  @@index([organizationId, driverId])
+  @@index([organizationId, vehicleId])
   @@map("documents")
 }
 
@@ -798,12 +814,14 @@ model DocumentVersion {
   sha256         String
   scanStatus     ScanStatus @default(PENDING) @map("scan_status")
   scannedAt      DateTime?  @map("scanned_at")
+  scanner        String?
+  scanDetail     String?    @map("scan_detail")
   uploadedById   String?    @map("uploaded_by_id") @db.Uuid
   createdAt      DateTime   @default(now()) @map("created_at")
 
-  document     Document  @relation("DocumentVersions", fields: [documentId], references: [id], onDelete: Cascade)
-  currentOf    Document? @relation("CurrentVersion")
-  uploadedBy   User?     @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  document   Document  @relation("DocumentVersions", fields: [documentId], references: [id], onDelete: Cascade)
+  currentOf  Document? @relation("CurrentVersion")
+  uploadedBy User?     @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
 
   @@unique([documentId, versionNumber])
   @@index([organizationId])
@@ -861,34 +879,34 @@ model ComplianceRule {
 }
 
 model ComplianceRuleVersion {
-  id                 String           @id @default(uuid()) @db.Uuid
-  ruleId             String           @map("rule_id") @db.Uuid
-  version            Int
-  title              String
-  description        String
-  jurisdiction       String           @default("US-FEDERAL")
-  subjectType        TaskSubjectType  @default(ORGANIZATION) @map("subject_type")
+  id                   String           @id @default(uuid()) @db.Uuid
+  ruleId               String           @map("rule_id") @db.Uuid
+  version              Int
+  title                String
+  description          String
+  jurisdiction         String           @default("US-FEDERAL")
+  subjectType          TaskSubjectType  @default(ORGANIZATION) @map("subject_type")
   // JSON condition tree evaluated against the organization profile. See docs/REGULATORY_RULES.md.
-  applicability      Json
-  requiredEvidence   Json             @default("[]") @map("required_evidence")
+  applicability        Json
+  requiredEvidence     Json             @default("[]") @map("required_evidence")
   // Declarative deadline logic: { type: "fixed_offset" | "anchor_field" | "biennial_by_usdot" ... }
-  deadlineLogic      Json             @map("deadline_logic")
-  recurrence         Json?
-  reminderScheduleDays Int[]          @default([90, 60, 30, 14, 7, 1, 0, -1]) @map("reminder_schedule_days")
-  instructions       String?
-  sourceCitation     String           @map("source_citation")
-  sourceUrl          String?          @map("source_url")
-  effectiveDate      DateTime         @map("effective_date") @db.Date
-  lastReviewedAt     DateTime?        @map("last_reviewed_at")
-  reviewStatus       RuleReviewStatus @default(DRAFT) @map("review_status")
-  reviewedByName     String?          @map("reviewed_by_name")
-  changeNote         String?          @map("change_note")
-  authorId           String?          @map("author_id") @db.Uuid
-  createdAt          DateTime         @default(now()) @map("created_at")
+  deadlineLogic        Json             @map("deadline_logic")
+  recurrence           Json?
+  reminderScheduleDays Int[]            @default([90, 60, 30, 14, 7, 1, 0, -1]) @map("reminder_schedule_days")
+  instructions         String?
+  sourceCitation       String           @map("source_citation")
+  sourceUrl            String?          @map("source_url")
+  effectiveDate        DateTime         @map("effective_date") @db.Date
+  lastReviewedAt       DateTime?        @map("last_reviewed_at")
+  reviewStatus         RuleReviewStatus @default(DRAFT) @map("review_status")
+  reviewedByName       String?          @map("reviewed_by_name")
+  changeNote           String?          @map("change_note")
+  authorId             String?          @map("author_id") @db.Uuid
+  createdAt            DateTime         @default(now()) @map("created_at")
 
-  rule      ComplianceRule  @relation("RuleVersions", fields: [ruleId], references: [id], onDelete: Cascade)
-  currentOf ComplianceRule? @relation("CurrentRuleVersion")
-  author    User?           @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  rule      ComplianceRule   @relation("RuleVersions", fields: [ruleId], references: [id], onDelete: Cascade)
+  currentOf ComplianceRule?  @relation("CurrentRuleVersion")
+  author    User?            @relation(fields: [authorId], references: [id], onDelete: SetNull)
   tasks     ComplianceTask[]
 
   @@unique([ruleId, version])
@@ -896,24 +914,32 @@ model ComplianceRuleVersion {
 }
 
 model ComplianceTask {
-  id             String          @id @default(uuid()) @db.Uuid
-  organizationId String          @map("organization_id") @db.Uuid
-  ruleId         String?         @map("rule_id") @db.Uuid
-  ruleVersionId  String?         @map("rule_version_id") @db.Uuid
-  subjectType    TaskSubjectType @default(ORGANIZATION) @map("subject_type")
-  driverId       String?         @map("driver_id") @db.Uuid
-  vehicleId      String?         @map("vehicle_id") @db.Uuid
-  title          String
-  instructions   String?
-  status         TaskStatus      @default(NOT_STARTED)
-  dueOn          DateTime?       @map("due_on") @db.Date
-  completedAt    DateTime?       @map("completed_at")
-  assigneeId     String?         @map("assignee_id") @db.Uuid
-  regulatoryReference String?    @map("regulatory_reference")
+  id                  String          @id @default(uuid()) @db.Uuid
+  organizationId      String          @map("organization_id") @db.Uuid
+  ruleId              String?         @map("rule_id") @db.Uuid
+  ruleVersionId       String?         @map("rule_version_id") @db.Uuid
+  subjectType         TaskSubjectType @default(ORGANIZATION) @map("subject_type")
+  driverId            String?         @map("driver_id") @db.Uuid
+  vehicleId           String?         @map("vehicle_id") @db.Uuid
+  title               String
+  instructions        String?
+  status              TaskStatus      @default(NOT_STARTED)
+  dueOn               DateTime?       @map("due_on") @db.Date
+  completedAt         DateTime?       @map("completed_at")
+  assigneeId          String?         @map("assignee_id") @db.Uuid
+  regulatoryReference String?         @map("regulatory_reference")
+  // rule = generated from an active, reviewed rule; record = from a date the customer entered; custom = created by the customer
+  source              String          @default("rule")
+  sourceRef           String?         @map("source_ref")
+  // Custom recurring tasks: { every: { months?: n, years?: n, days?: n } }
+  recurrence          Json?
+  completionNote      String?         @map("completion_note")
+  completedById       String?         @map("completed_by_id") @db.Uuid
+  createdById         String?         @map("created_by_id") @db.Uuid
   // Dedup key so the engine never creates the same occurrence twice.
-  occurrenceKey  String?         @map("occurrence_key")
-  createdAt      DateTime        @default(now()) @map("created_at")
-  updatedAt      DateTime        @updatedAt @map("updated_at")
+  occurrenceKey       String?         @map("occurrence_key")
+  createdAt           DateTime        @default(now()) @map("created_at")
+  updatedAt           DateTime        @updatedAt @map("updated_at")
 
   organization Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   rule         ComplianceRule?        @relation(fields: [ruleId], references: [id], onDelete: SetNull)
@@ -927,6 +953,8 @@ model ComplianceTask {
 
   @@unique([organizationId, occurrenceKey])
   @@index([organizationId, status, dueOn])
+  @@index([organizationId, driverId])
+  @@index([organizationId, vehicleId])
   @@map("compliance_tasks")
 }
 
@@ -1007,16 +1035,16 @@ model DocumentTemplate {
 // ─────────────────────────────────────────────────────────────
 
 model AuditPreparation {
-  id             String          @id @default(uuid()) @db.Uuid
-  organizationId String          @map("organization_id") @db.Uuid
-  title          String
-  status         AuditPrepStatus @default(NOT_STARTED)
-  auditNoticeReceivedOn DateTime? @map("audit_notice_received_on") @db.Date
-  internalNotes  String?         @map("internal_notes")
-  createdAt      DateTime        @default(now()) @map("created_at")
-  updatedAt      DateTime        @updatedAt @map("updated_at")
-  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  items          AuditItem[]
+  id                    String          @id @default(uuid()) @db.Uuid
+  organizationId        String          @map("organization_id") @db.Uuid
+  title                 String
+  status                AuditPrepStatus @default(NOT_STARTED)
+  auditNoticeReceivedOn DateTime?       @map("audit_notice_received_on") @db.Date
+  internalNotes         String?         @map("internal_notes")
+  createdAt             DateTime        @default(now()) @map("created_at")
+  updatedAt             DateTime        @updatedAt @map("updated_at")
+  organization          Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  items                 AuditItem[]
 
   @@index([organizationId])
   @@map("audit_preparations")
@@ -1045,17 +1073,17 @@ model AuditItem {
 // ─────────────────────────────────────────────────────────────
 
 model Course {
-  id             String         @id @default(uuid()) @db.Uuid
-  slug           String         @unique
+  id             String           @id @default(uuid()) @db.Uuid
+  slug           String           @unique
   title          String
   summary        String
-  categoryNumber Int            @map("category_number")
-  status         ContentStatus  @default(DRAFT)
-  reviewedByName String?        @map("reviewed_by_name")
-  reviewedAt     DateTime?      @map("reviewed_at")
-  minPlanKey     String?        @map("min_plan_key")
-  createdAt      DateTime       @default(now()) @map("created_at")
-  updatedAt      DateTime       @updatedAt @map("updated_at")
+  categoryNumber Int              @map("category_number")
+  status         ContentStatus    @default(DRAFT)
+  reviewedByName String?          @map("reviewed_by_name")
+  reviewedAt     DateTime?        @map("reviewed_at")
+  minPlanKey     String?          @map("min_plan_key")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
   modules        CourseModule[]
   progress       CourseProgress[]
   certificates   Certificate[]
@@ -1077,15 +1105,15 @@ model CourseModule {
 }
 
 model Lesson {
-  id         String       @id @default(uuid()) @db.Uuid
-  moduleId   String       @map("module_id") @db.Uuid
-  title      String
-  type       LessonType   @default(TEXT)
-  body       String?
-  videoUrl   String?      @map("video_url")
-  resources  Json         @default("[]")
-  sortOrder  Int          @default(0) @map("sort_order")
-  module     CourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  id        String       @id @default(uuid()) @db.Uuid
+  moduleId  String       @map("module_id") @db.Uuid
+  title     String
+  type      LessonType   @default(TEXT)
+  body      String?
+  videoUrl  String?      @map("video_url")
+  resources Json         @default("[]")
+  sortOrder Int          @default(0) @map("sort_order")
+  module    CourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
 
   @@index([moduleId])
   @@map("lessons")
@@ -1137,15 +1165,15 @@ model CourseProgress {
 }
 
 model Certificate {
-  id                String       @id @default(uuid()) @db.Uuid
-  organizationId    String       @map("organization_id") @db.Uuid
-  courseId          String       @map("course_id") @db.Uuid
-  userId            String       @map("user_id") @db.Uuid
-  verificationCode  String       @unique @map("verification_code")
-  issuedAt          DateTime     @default(now()) @map("issued_at")
-  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  course            Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id               String       @id @default(uuid()) @db.Uuid
+  organizationId   String       @map("organization_id") @db.Uuid
+  courseId         String       @map("course_id") @db.Uuid
+  userId           String       @map("user_id") @db.Uuid
+  verificationCode String       @unique @map("verification_code")
+  issuedAt         DateTime     @default(now()) @map("issued_at")
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  course           Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("certificates")
 }
@@ -1155,29 +1183,29 @@ model Certificate {
 // ─────────────────────────────────────────────────────────────
 
 model SubscriptionPlan {
-  id                   String          @id @default(uuid()) @db.Uuid
-  key                  String          @unique // starter, professional, managed
+  id                   String            @id @default(uuid()) @db.Uuid
+  key                  String            @unique // starter, professional, managed
   name                 String
   tagline              String?
   description          String?
-  monthlyPriceCents    Int             @map("monthly_price_cents")
-  annualPriceCents     Int?            @map("annual_price_cents")
-  weeklyPriceCents     Int?            @map("weekly_price_cents")
-  includedVehicles     Int             @default(1) @map("included_vehicles")
-  includedDrivers      Int             @default(1) @map("included_drivers")
-  extraVehicleCents    Int             @default(0) @map("extra_vehicle_cents")
-  extraDriverCents     Int             @default(0) @map("extra_driver_cents")
-  featureBullets       String[]        @default([]) @map("feature_bullets")
-  isPurchasable        Boolean         @default(true) @map("is_purchasable")
-  isVisible            Boolean         @default(true) @map("is_visible")
-  highlight            Boolean         @default(false)
-  sortOrder            Int             @default(0) @map("sort_order")
+  monthlyPriceCents    Int               @map("monthly_price_cents")
+  annualPriceCents     Int?              @map("annual_price_cents")
+  weeklyPriceCents     Int?              @map("weekly_price_cents")
+  includedVehicles     Int               @default(1) @map("included_vehicles")
+  includedDrivers      Int               @default(1) @map("included_drivers")
+  extraVehicleCents    Int               @default(0) @map("extra_vehicle_cents")
+  extraDriverCents     Int               @default(0) @map("extra_driver_cents")
+  featureBullets       String[]          @default([]) @map("feature_bullets")
+  isPurchasable        Boolean           @default(true) @map("is_purchasable")
+  isVisible            Boolean           @default(true) @map("is_visible")
+  highlight            Boolean           @default(false)
+  sortOrder            Int               @default(0) @map("sort_order")
   // Provider price IDs are configuration, filled in once Stripe is set up.
-  stripeMonthlyPriceId String?         @map("stripe_monthly_price_id")
-  stripeAnnualPriceId  String?         @map("stripe_annual_price_id")
-  stripeWeeklyPriceId  String?         @map("stripe_weekly_price_id")
-  createdAt            DateTime        @default(now()) @map("created_at")
-  updatedAt            DateTime        @updatedAt @map("updated_at")
+  stripeMonthlyPriceId String?           @map("stripe_monthly_price_id")
+  stripeAnnualPriceId  String?           @map("stripe_annual_price_id")
+  stripeWeeklyPriceId  String?           @map("stripe_weekly_price_id")
+  createdAt            DateTime          @default(now()) @map("created_at")
+  updatedAt            DateTime          @updatedAt @map("updated_at")
   entitlements         PlanEntitlement[]
   subscriptions        Subscription[]
 
@@ -1185,61 +1213,63 @@ model SubscriptionPlan {
 }
 
 model PlanEntitlement {
-  id        String           @id @default(uuid()) @db.Uuid
-  planId    String           @map("plan_id") @db.Uuid
-  key       String // e.g. feature.audit_center, limit.documents_gb
-  enabled   Boolean          @default(true)
-  limit     Int?
-  plan      SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  id      String           @id @default(uuid()) @db.Uuid
+  planId  String           @map("plan_id") @db.Uuid
+  key     String // e.g. feature.audit_center, limit.documents_gb
+  enabled Boolean          @default(true)
+  limit   Int?
+  plan    SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
 
   @@unique([planId, key])
   @@map("plan_entitlements")
 }
 
 model PromoCode {
-  id               String    @id @default(uuid()) @db.Uuid
-  code             String    @unique
-  description      String?
-  percentOff       Int?      @map("percent_off")
-  amountOffCents   Int?      @map("amount_off_cents")
-  durationMonths   Int?      @map("duration_months")
-  maxRedemptions   Int?      @map("max_redemptions")
-  redemptions      Int       @default(0)
-  validFrom        DateTime? @map("valid_from")
-  validUntil       DateTime? @map("valid_until")
-  isActive         Boolean   @default(true) @map("is_active")
-  stripeCouponId   String?   @map("stripe_coupon_id")
-  createdAt        DateTime  @default(now()) @map("created_at")
-  updatedAt        DateTime  @updatedAt @map("updated_at")
+  id             String    @id @default(uuid()) @db.Uuid
+  code           String    @unique
+  description    String?
+  percentOff     Int?      @map("percent_off")
+  amountOffCents Int?      @map("amount_off_cents")
+  durationMonths Int?      @map("duration_months")
+  maxRedemptions Int?      @map("max_redemptions")
+  redemptions    Int       @default(0)
+  validFrom      DateTime? @map("valid_from")
+  validUntil     DateTime? @map("valid_until")
+  isActive       Boolean   @default(true) @map("is_active")
+  stripeCouponId String?   @map("stripe_coupon_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
 
   @@map("promo_codes")
 }
 
 model Subscription {
-  id                   String             @id @default(uuid()) @db.Uuid
-  organizationId       String             @map("organization_id") @db.Uuid
-  planId               String             @map("plan_id") @db.Uuid
-  status               SubscriptionStatus @default(INCOMPLETE)
-  interval             BillingInterval    @default(MONTH)
-  unitPriceCents       Int                @map("unit_price_cents") // price agreed at checkout
-  extraVehicles        Int                @default(0) @map("extra_vehicles")
-  extraDrivers         Int                @default(0) @map("extra_drivers")
-  stripeSubscriptionId String?            @unique @map("stripe_subscription_id")
-  stripeCheckoutSessionId String?         @unique @map("stripe_checkout_session_id")
-  stripePriceId        String?            @map("stripe_price_id")
-  livemode             Boolean            @default(false)
-  lastPaymentFailedAt  DateTime?          @map("last_payment_failed_at")
-  activatedAt          DateTime?          @map("activated_at")
-  currentPeriodStart   DateTime?          @map("current_period_start")
-  currentPeriodEnd     DateTime?          @map("current_period_end")
-  cancelAtPeriodEnd    Boolean            @default(false) @map("cancel_at_period_end")
-  canceledAt           DateTime?          @map("canceled_at")
-  cancellationReason   String?            @map("cancellation_reason")
-  createdAt            DateTime           @default(now()) @map("created_at")
-  updatedAt            DateTime           @updatedAt @map("updated_at")
-  organization         Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  plan                 SubscriptionPlan   @relation(fields: [planId], references: [id])
-  invoices             Invoice[]
+  id                      String             @id @default(uuid()) @db.Uuid
+  organizationId          String             @map("organization_id") @db.Uuid
+  planId                  String             @map("plan_id") @db.Uuid
+  status                  SubscriptionStatus @default(INCOMPLETE)
+  interval                BillingInterval    @default(MONTH)
+  unitPriceCents          Int                @map("unit_price_cents") // price agreed at checkout
+  extraVehicles           Int                @default(0) @map("extra_vehicles")
+  extraDrivers            Int                @default(0) @map("extra_drivers")
+  stripeSubscriptionId    String?            @unique @map("stripe_subscription_id")
+  stripeCheckoutSessionId String?            @unique @map("stripe_checkout_session_id")
+  stripePriceId           String?            @map("stripe_price_id")
+  livemode                Boolean            @default(false)
+  lastPaymentFailedAt     DateTime?          @map("last_payment_failed_at")
+  // created timestamp of the newest Stripe event applied to this subscription's state (out-of-order guard)
+  lastStripeEventAt       DateTime?          @map("last_stripe_event_at")
+  activatedAt             DateTime?          @map("activated_at")
+  currentPeriodStart      DateTime?          @map("current_period_start")
+  currentPeriodEnd        DateTime?          @map("current_period_end")
+  cancelAtPeriodEnd       Boolean            @default(false) @map("cancel_at_period_end")
+  canceledAt              DateTime?          @map("canceled_at")
+  cancellationReason      String?            @map("cancellation_reason")
+  createdAt               DateTime           @default(now()) @map("created_at")
+  updatedAt               DateTime           @updatedAt @map("updated_at")
+  organization            Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  plan                    SubscriptionPlan   @relation(fields: [planId], references: [id])
+  invoices                Invoice[]
 
   @@index([organizationId, status])
   @@map("subscriptions")
@@ -1276,45 +1306,45 @@ model PaymentTransaction {
 
 // Evidence that the customer explicitly authorized recurring/one-time charges.
 model PaymentAuthorization {
-  id               String       @id @default(uuid()) @db.Uuid
-  organizationId   String       @map("organization_id") @db.Uuid
-  userId           String       @map("user_id") @db.Uuid
-  kind             String // recurring_subscription, one_time
-  disclosureText   String       @map("disclosure_text")
-  disclosureVersion String      @map("disclosure_version")
-  amountCents      Int          @map("amount_cents")
-  interval         BillingInterval?
-  ipAddress        String?      @map("ip_address")
-  userAgent        String?      @map("user_agent")
-  createdAt        DateTime     @default(now()) @map("created_at")
-  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  user             User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  id                String           @id @default(uuid()) @db.Uuid
+  organizationId    String           @map("organization_id") @db.Uuid
+  userId            String           @map("user_id") @db.Uuid
+  kind              String // recurring_subscription, one_time
+  disclosureText    String           @map("disclosure_text")
+  disclosureVersion String           @map("disclosure_version")
+  amountCents       Int              @map("amount_cents")
+  interval          BillingInterval?
+  ipAddress         String?          @map("ip_address")
+  userAgent         String?          @map("user_agent")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  organization      Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user              User             @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([organizationId])
   @@map("payment_authorizations")
 }
 
 model Invoice {
-  id               String        @id @default(uuid()) @db.Uuid
-  organizationId   String        @map("organization_id") @db.Uuid
-  stripeInvoiceId  String?       @unique @map("stripe_invoice_id")
-  subscriptionId   String?       @map("subscription_id") @db.Uuid
-  billingReason    String?       @map("billing_reason")
-  livemode         Boolean       @default(false)
+  id               String               @id @default(uuid()) @db.Uuid
+  organizationId   String               @map("organization_id") @db.Uuid
+  stripeInvoiceId  String?              @unique @map("stripe_invoice_id")
+  subscriptionId   String?              @map("subscription_id") @db.Uuid
+  billingReason    String?              @map("billing_reason")
+  livemode         Boolean              @default(false)
   number           String?
-  status           InvoiceStatus @default(OPEN)
-  subtotalCents    Int           @map("subtotal_cents")
-  taxCents         Int           @default(0) @map("tax_cents")
-  totalCents       Int           @map("total_cents")
-  amountPaidCents  Int           @default(0) @map("amount_paid_cents")
-  hostedInvoiceUrl String?       @map("hosted_invoice_url")
-  periodStart      DateTime?     @map("period_start")
-  periodEnd        DateTime?     @map("period_end")
-  issuedAt         DateTime      @default(now()) @map("issued_at")
-  createdAt        DateTime      @default(now()) @map("created_at")
-  updatedAt        DateTime      @updatedAt @map("updated_at")
-  organization     Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  subscription     Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  status           InvoiceStatus        @default(OPEN)
+  subtotalCents    Int                  @map("subtotal_cents")
+  taxCents         Int                  @default(0) @map("tax_cents")
+  totalCents       Int                  @map("total_cents")
+  amountPaidCents  Int                  @default(0) @map("amount_paid_cents")
+  hostedInvoiceUrl String?              @map("hosted_invoice_url")
+  periodStart      DateTime?            @map("period_start")
+  periodEnd        DateTime?            @map("period_end")
+  issuedAt         DateTime             @default(now()) @map("issued_at")
+  createdAt        DateTime             @default(now()) @map("created_at")
+  updatedAt        DateTime             @updatedAt @map("updated_at")
+  organization     Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  subscription     Subscription?        @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   transactions     PaymentTransaction[]
 
   @@index([organizationId, issuedAt])
@@ -1344,51 +1374,51 @@ model Refund {
 // ─────────────────────────────────────────────────────────────
 
 model Service {
-  id                    String              @id @default(uuid()) @db.Uuid
-  slug                  String              @unique
-  name                  String
-  summary               String
-  description           String
-  priceCents            Int                 @map("price_cents")
+  id                      String              @id @default(uuid()) @db.Uuid
+  slug                    String              @unique
+  name                    String
+  summary                 String
+  description             String
+  priceCents              Int                 @map("price_cents")
   // Government fees are separate from our private service fee and paid at cost.
-  governmentFeeNote     String?             @map("government_fee_note")
-  freeOfficialAlternative String?           @map("free_official_alternative")
-  eligibility           String?
-  requiredDocuments     String[]            @default([]) @map("required_documents")
-  deliverables          String[]            @default([])
-  processingEstimate    String?             @map("processing_estimate")
-  refundTerms           String              @map("refund_terms")
-  intakeSchema          Json                @default("[]") @map("intake_schema")
-  isRegulated           Boolean             @default(false) @map("is_regulated")
-  availability          ServiceAvailability @default(COMING_SOON)
-  providerName          String?             @map("provider_name")
-  sortOrder             Int                 @default(0) @map("sort_order")
-  createdAt             DateTime            @default(now()) @map("created_at")
-  updatedAt             DateTime            @updatedAt @map("updated_at")
-  orders                ServiceOrder[]
+  governmentFeeNote       String?             @map("government_fee_note")
+  freeOfficialAlternative String?             @map("free_official_alternative")
+  eligibility             String?
+  requiredDocuments       String[]            @default([]) @map("required_documents")
+  deliverables            String[]            @default([])
+  processingEstimate      String?             @map("processing_estimate")
+  refundTerms             String              @map("refund_terms")
+  intakeSchema            Json                @default("[]") @map("intake_schema")
+  isRegulated             Boolean             @default(false) @map("is_regulated")
+  availability            ServiceAvailability @default(COMING_SOON)
+  providerName            String?             @map("provider_name")
+  sortOrder               Int                 @default(0) @map("sort_order")
+  createdAt               DateTime            @default(now()) @map("created_at")
+  updatedAt               DateTime            @updatedAt @map("updated_at")
+  orders                  ServiceOrder[]
 
   @@map("services")
 }
 
 model ServiceOrder {
-  id               String             @id @default(uuid()) @db.Uuid
-  organizationId   String             @map("organization_id") @db.Uuid
-  serviceId        String             @map("service_id") @db.Uuid
-  status           ServiceOrderStatus @default(PAYMENT_PENDING)
-  priceCents       Int                @map("price_cents") // snapshot at purchase
-  intake           Json               @default("{}")
-  assignedSpecialistId String?        @map("assigned_specialist_id") @db.Uuid
-  stripeCheckoutSessionId String?     @unique @map("stripe_checkout_session_id")
-  completedAt      DateTime?          @map("completed_at")
-  cancelledAt      DateTime?          @map("cancelled_at")
-  createdAt        DateTime           @default(now()) @map("created_at")
-  updatedAt        DateTime           @updatedAt @map("updated_at")
-  organization     Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  service          Service            @relation(fields: [serviceId], references: [id])
-  assignedSpecialist Specialist?      @relation(fields: [assignedSpecialistId], references: [id], onDelete: SetNull)
-  documents        ServiceOrderDocument[]
-  transactions     PaymentTransaction[]
-  attribution      MarketingAttribution[]
+  id                      String                 @id @default(uuid()) @db.Uuid
+  organizationId          String                 @map("organization_id") @db.Uuid
+  serviceId               String                 @map("service_id") @db.Uuid
+  status                  ServiceOrderStatus     @default(PAYMENT_PENDING)
+  priceCents              Int                    @map("price_cents") // snapshot at purchase
+  intake                  Json                   @default("{}")
+  assignedSpecialistId    String?                @map("assigned_specialist_id") @db.Uuid
+  stripeCheckoutSessionId String?                @unique @map("stripe_checkout_session_id")
+  completedAt             DateTime?              @map("completed_at")
+  cancelledAt             DateTime?              @map("cancelled_at")
+  createdAt               DateTime               @default(now()) @map("created_at")
+  updatedAt               DateTime               @updatedAt @map("updated_at")
+  organization            Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  service                 Service                @relation(fields: [serviceId], references: [id])
+  assignedSpecialist      Specialist?            @relation(fields: [assignedSpecialistId], references: [id], onDelete: SetNull)
+  documents               ServiceOrderDocument[]
+  transactions            PaymentTransaction[]
+  attribution             MarketingAttribution[]
 
   @@index([organizationId, status])
   @@map("service_orders")
@@ -1443,22 +1473,22 @@ model SpecialistAssignment {
 // ─────────────────────────────────────────────────────────────
 
 model SupportTicket {
-  id             String         @id @default(uuid()) @db.Uuid
-  organizationId String         @map("organization_id") @db.Uuid
-  number         Int            @default(autoincrement()) @unique
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  number         Int              @unique @default(autoincrement())
   subject        String
   category       String
-  priority       TicketPriority @default(NORMAL)
-  status         TicketStatus   @default(OPEN)
-  createdById    String?        @map("created_by_id") @db.Uuid
-  assigneeId     String?        @map("assignee_id") @db.Uuid
-  escalatedAt    DateTime?      @map("escalated_at")
-  resolvedAt     DateTime?      @map("resolved_at")
-  createdAt      DateTime       @default(now()) @map("created_at")
-  updatedAt      DateTime       @updatedAt @map("updated_at")
-  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  createdBy      User?          @relation("TicketCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  assignee       User?          @relation("TicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  priority       TicketPriority   @default(NORMAL)
+  status         TicketStatus     @default(OPEN)
+  createdById    String?          @map("created_by_id") @db.Uuid
+  assigneeId     String?          @map("assignee_id") @db.Uuid
+  escalatedAt    DateTime?        @map("escalated_at")
+  resolvedAt     DateTime?        @map("resolved_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User?            @relation("TicketCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  assignee       User?            @relation("TicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   messages       SupportMessage[]
 
   @@index([organizationId, status])
@@ -1467,16 +1497,16 @@ model SupportTicket {
 }
 
 model SupportMessage {
-  id             String        @id @default(uuid()) @db.Uuid
-  organizationId String        @map("organization_id") @db.Uuid
-  ticketId       String        @map("ticket_id") @db.Uuid
-  authorId       String?       @map("author_id") @db.Uuid
-  body           String
-  isInternalNote Boolean       @default(false) @map("is_internal_note")
-  attachmentDocumentIds String[] @default([]) @map("attachment_document_ids") @db.Uuid
-  createdAt      DateTime      @default(now()) @map("created_at")
-  ticket         SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
-  author         User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  id                    String        @id @default(uuid()) @db.Uuid
+  organizationId        String        @map("organization_id") @db.Uuid
+  ticketId              String        @map("ticket_id") @db.Uuid
+  authorId              String?       @map("author_id") @db.Uuid
+  body                  String
+  isInternalNote        Boolean       @default(false) @map("is_internal_note")
+  attachmentDocumentIds String[]      @default([]) @map("attachment_document_ids") @db.Uuid
+  createdAt             DateTime      @default(now()) @map("created_at")
+  ticket                SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author                User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
 
   @@index([ticketId, createdAt])
   @@map("support_messages")
@@ -1487,19 +1517,19 @@ model SupportMessage {
 // ─────────────────────────────────────────────────────────────
 
 model Notification {
-  id             String              @id @default(uuid()) @db.Uuid
-  organizationId String?             @map("organization_id") @db.Uuid
-  userId         String              @map("user_id") @db.Uuid
+  id             String            @id @default(uuid()) @db.Uuid
+  organizationId String?           @map("organization_id") @db.Uuid
+  userId         String            @map("user_id") @db.Uuid
   type           String // task_due, document_expiring, carrier_record_changed...
   title          String
   body           String
-  linkPath       String?             @map("link_path")
+  linkPath       String?           @map("link_path")
   // Unique per logical event+recipient+channel to prevent duplicate sends.
-  dedupeKey      String              @unique @map("dedupe_key")
-  readAt         DateTime?           @map("read_at")
-  createdAt      DateTime            @default(now()) @map("created_at")
-  organization   Organization?       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dedupeKey      String            @unique @map("dedupe_key")
+  readAt         DateTime?         @map("read_at")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  organization   Organization?     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   logs           NotificationLog[]
 
   @@index([userId, readAt])
@@ -1507,29 +1537,29 @@ model Notification {
 }
 
 model NotificationPreference {
-  id        String              @id @default(uuid()) @db.Uuid
-  userId    String              @map("user_id") @db.Uuid
-  type      String // "*" for default
-  channel   NotificationChannel
-  enabled   Boolean             @default(true)
-  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id      String              @id @default(uuid()) @db.Uuid
+  userId  String              @map("user_id") @db.Uuid
+  type    String // "*" for default
+  channel NotificationChannel
+  enabled Boolean             @default(true)
+  user    User                @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, type, channel])
   @@map("notification_preferences")
 }
 
 model NotificationLog {
-  id             String                     @id @default(uuid()) @db.Uuid
-  notificationId String                     @map("notification_id") @db.Uuid
-  channel        NotificationChannel
-  status         NotificationDeliveryStatus @default(QUEUED)
-  attempts       Int                        @default(0)
-  providerMessageId String?                 @map("provider_message_id")
-  lastError      String?                    @map("last_error")
-  sentAt         DateTime?                  @map("sent_at")
-  createdAt      DateTime                   @default(now()) @map("created_at")
-  updatedAt      DateTime                   @updatedAt @map("updated_at")
-  notification   Notification               @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  id                String                     @id @default(uuid()) @db.Uuid
+  notificationId    String                     @map("notification_id") @db.Uuid
+  channel           NotificationChannel
+  status            NotificationDeliveryStatus @default(QUEUED)
+  attempts          Int                        @default(0)
+  providerMessageId String?                    @map("provider_message_id")
+  lastError         String?                    @map("last_error")
+  sentAt            DateTime?                  @map("sent_at")
+  createdAt         DateTime                   @default(now()) @map("created_at")
+  updatedAt         DateTime                   @updatedAt @map("updated_at")
+  notification      Notification               @relation(fields: [notificationId], references: [id], onDelete: Cascade)
 
   @@unique([notificationId, channel])
   @@index([status])
@@ -1553,24 +1583,24 @@ model EmailTemplate {
 // ─────────────────────────────────────────────────────────────
 
 model AffiliatePartner {
-  id              String        @id @default(uuid()) @db.Uuid
-  slug            String        @unique
-  name            String
-  category        String
-  logoUrl         String?       @map("logo_url")
-  description     String
-  eligibility     String?
-  applicationUrl  String        @map("application_url")
-  trackingId      String?       @map("tracking_id")
-  disclosure      String
-  requiresLicensedReferral Boolean @default(false) @map("requires_licensed_referral")
-  status          ContentStatus @default(DRAFT)
-  impressions     Int           @default(0)
-  sortOrder       Int           @default(0) @map("sort_order")
-  createdAt       DateTime      @default(now()) @map("created_at")
-  updatedAt       DateTime      @updatedAt @map("updated_at")
-  clicks          AffiliateClick[]
-  conversions     AffiliateConversion[]
+  id                       String                @id @default(uuid()) @db.Uuid
+  slug                     String                @unique
+  name                     String
+  category                 String
+  logoUrl                  String?               @map("logo_url")
+  description              String
+  eligibility              String?
+  applicationUrl           String                @map("application_url")
+  trackingId               String?               @map("tracking_id")
+  disclosure               String
+  requiresLicensedReferral Boolean               @default(false) @map("requires_licensed_referral")
+  status                   ContentStatus         @default(DRAFT)
+  impressions              Int                   @default(0)
+  sortOrder                Int                   @default(0) @map("sort_order")
+  createdAt                DateTime              @default(now()) @map("created_at")
+  updatedAt                DateTime              @updatedAt @map("updated_at")
+  clicks                   AffiliateClick[]
+  conversions              AffiliateConversion[]
 
   @@map("affiliate_partners")
 }
@@ -1589,43 +1619,43 @@ model AffiliateClick {
 }
 
 model AffiliateConversion {
-  id               String                    @id @default(uuid()) @db.Uuid
-  partnerId        String                    @map("partner_id") @db.Uuid
-  organizationId   String?                   @map("organization_id") @db.Uuid
-  clickToken       String?                   @map("click_token")
-  status           AffiliateConversionStatus @default(REFERRED)
-  commissionCents  Int?                      @map("commission_cents")
-  payoutStatus     PayoutStatus              @default(UNPAID) @map("payout_status")
-  externalReference String?                  @map("external_reference")
-  createdAt        DateTime                  @default(now()) @map("created_at")
-  updatedAt        DateTime                  @updatedAt @map("updated_at")
-  partner          AffiliatePartner          @relation(fields: [partnerId], references: [id], onDelete: Cascade)
-  organization     Organization?             @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  id                String                    @id @default(uuid()) @db.Uuid
+  partnerId         String                    @map("partner_id") @db.Uuid
+  organizationId    String?                   @map("organization_id") @db.Uuid
+  clickToken        String?                   @map("click_token")
+  status            AffiliateConversionStatus @default(REFERRED)
+  commissionCents   Int?                      @map("commission_cents")
+  payoutStatus      PayoutStatus              @default(UNPAID) @map("payout_status")
+  externalReference String?                   @map("external_reference")
+  createdAt         DateTime                  @default(now()) @map("created_at")
+  updatedAt         DateTime                  @updatedAt @map("updated_at")
+  partner           AffiliatePartner          @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  organization      Organization?             @relation(fields: [organizationId], references: [id], onDelete: SetNull)
 
   @@index([partnerId, status])
   @@map("affiliate_conversions")
 }
 
 model MarketingAttribution {
-  id             String        @id @default(uuid()) @db.Uuid
-  organizationId String?       @map("organization_id") @db.Uuid
-  serviceOrderId String?       @map("service_order_id") @db.Uuid
-  visitorKey     String        @map("visitor_key")
-  userId         String?       @map("user_id") @db.Uuid
-  touch          String // first | last
-  utmSource      String?       @map("utm_source")
-  utmMedium      String?       @map("utm_medium")
-  utmCampaign    String?       @map("utm_campaign")
-  utmTerm        String?       @map("utm_term")
-  utmContent     String?       @map("utm_content")
-  gclid          String? // stored only with ad-measurement consent
-  landingPath    String?       @map("landing_path")
-  referrer       String?
-  experimentVariants Json?     @map("experiment_variants")
-  capturedAt     DateTime      @map("captured_at")
-  createdAt      DateTime      @default(now()) @map("created_at")
-  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
-  serviceOrder   ServiceOrder? @relation(fields: [serviceOrderId], references: [id], onDelete: SetNull)
+  id                 String        @id @default(uuid()) @db.Uuid
+  organizationId     String?       @map("organization_id") @db.Uuid
+  serviceOrderId     String?       @map("service_order_id") @db.Uuid
+  visitorKey         String        @map("visitor_key")
+  userId             String?       @map("user_id") @db.Uuid
+  touch              String // first | last
+  utmSource          String?       @map("utm_source")
+  utmMedium          String?       @map("utm_medium")
+  utmCampaign        String?       @map("utm_campaign")
+  utmTerm            String?       @map("utm_term")
+  utmContent         String?       @map("utm_content")
+  gclid              String? // stored only with ad-measurement consent
+  landingPath        String?       @map("landing_path")
+  referrer           String?
+  experimentVariants Json?         @map("experiment_variants")
+  capturedAt         DateTime      @map("captured_at")
+  createdAt          DateTime      @default(now()) @map("created_at")
+  organization       Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  serviceOrder       ServiceOrder? @relation(fields: [serviceOrderId], references: [id], onDelete: SetNull)
 
   @@index([organizationId])
   @@index([visitorKey])
@@ -1633,18 +1663,18 @@ model MarketingAttribution {
 }
 
 model ConsentRecord {
-  id             String        @id @default(uuid()) @db.Uuid
-  userId         String?       @map("user_id") @db.Uuid
-  organizationId String?       @map("organization_id") @db.Uuid
-  visitorKey     String?       @map("visitor_key")
-  type           ConsentType
-  granted        Boolean
-  documentVersion String?      @map("document_version")
-  ipAddress      String?       @map("ip_address")
-  userAgent      String?       @map("user_agent")
-  createdAt      DateTime      @default(now()) @map("created_at")
-  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
-  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  id              String        @id @default(uuid()) @db.Uuid
+  userId          String?       @map("user_id") @db.Uuid
+  organizationId  String?       @map("organization_id") @db.Uuid
+  visitorKey      String?       @map("visitor_key")
+  type            ConsentType
+  granted         Boolean
+  documentVersion String?       @map("document_version")
+  ipAddress       String?       @map("ip_address")
+  userAgent       String?       @map("user_agent")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  user            User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  organization    Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
 
   @@index([userId, type])
   @@map("consent_records")
@@ -1792,36 +1822,36 @@ enum DatasetImportStatus {
 /// Local copy of the public FMCSA Company Census (data.transportation.gov az4n-8mr2).
 /// Personal fields (officer names, email, phone, cell, fax) are deliberately NOT imported.
 model CarrierRecord {
-  usdotNumber        String    @id @map("usdot_number")
-  legalName          String?   @map("legal_name")
-  dbaName            String?   @map("dba_name")
-  mcNumbers          String[]  @default([]) @map("mc_numbers") // e.g. ["MC721535"]
-  statusCode         String?   @map("status_code") // A active, I inactive (census)
-  carrierOperation   String?   @map("carrier_operation") // A interstate, B intrastate hazmat, C intrastate non-hazmat
-  classification     String?   // census classdef, e.g. "AUTHORIZED FOR HIRE;PRIVATE PROPERTY"
-  phyStreet          String?   @map("phy_street")
-  phyCity            String?   @map("phy_city")
-  phyState           String?   @map("phy_state")
-  phyZip             String?   @map("phy_zip")
-  phyCountry         String?   @map("phy_country")
-  mailCity           String?   @map("mail_city")
-  mailState          String?   @map("mail_state")
-  mailZip            String?   @map("mail_zip")
-  mailCountry        String?   @map("mail_country")
-  powerUnits         Int?      @map("power_units")
-  trucks             Int?
-  totalDrivers       Int?      @map("total_drivers")
-  totalCdl           Int?      @map("total_cdl")
-  hazmat             Boolean?
-  cargo              String[]  @default([])
-  mcs150Date         DateTime? @map("mcs150_date") @db.Date
-  mcs150Mileage      Int?      @map("mcs150_mileage")
-  mcs150MileageYear  Int?      @map("mcs150_mileage_year")
-  addDate            DateTime? @map("add_date") @db.Date
-  safetyRating       String?   @map("safety_rating")
-  safetyRatingDate   DateTime? @map("safety_rating_date") @db.Date
-  importId           String    @map("import_id") @db.Uuid
-  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at")
+  usdotNumber       String    @id @map("usdot_number")
+  legalName         String?   @map("legal_name")
+  dbaName           String?   @map("dba_name")
+  mcNumbers         String[]  @default([]) @map("mc_numbers") // e.g. ["MC721535"]
+  statusCode        String?   @map("status_code") // A active, I inactive (census)
+  carrierOperation  String?   @map("carrier_operation") // A interstate, B intrastate hazmat, C intrastate non-hazmat
+  classification    String? // census classdef, e.g. "AUTHORIZED FOR HIRE;PRIVATE PROPERTY"
+  phyStreet         String?   @map("phy_street")
+  phyCity           String?   @map("phy_city")
+  phyState          String?   @map("phy_state")
+  phyZip            String?   @map("phy_zip")
+  phyCountry        String?   @map("phy_country")
+  mailCity          String?   @map("mail_city")
+  mailState         String?   @map("mail_state")
+  mailZip           String?   @map("mail_zip")
+  mailCountry       String?   @map("mail_country")
+  powerUnits        Int?      @map("power_units")
+  trucks            Int?
+  totalDrivers      Int?      @map("total_drivers")
+  totalCdl          Int?      @map("total_cdl")
+  hazmat            Boolean?
+  cargo             String[]  @default([])
+  mcs150Date        DateTime? @map("mcs150_date") @db.Date
+  mcs150Mileage     Int?      @map("mcs150_mileage")
+  mcs150MileageYear Int?      @map("mcs150_mileage_year")
+  addDate           DateTime? @map("add_date") @db.Date
+  safetyRating      String?   @map("safety_rating")
+  safetyRatingDate  DateTime? @map("safety_rating_date") @db.Date
+  importId          String    @map("import_id") @db.Uuid
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at")
 
   @@index([mcNumbers], type: Gin)
   @@index([legalName])
@@ -1829,22 +1859,22 @@ model CarrierRecord {
 }
 
 model CarrierDatasetImport {
-  id                 String              @id @default(uuid()) @db.Uuid
-  source             String // e.g. "fmcsa_company_census"
-  datasetId          String              @map("dataset_id") // az4n-8mr2
-  mode               String // full | incremental
-  status             DatasetImportStatus @default(RUNNING)
-  fileName           String?             @map("file_name")
-  fileSha256         String?             @map("file_sha256")
-  sourcePublishedAt  DateTime?           @map("source_published_at")
-  rowsRead           Int                 @default(0) @map("rows_read")
-  rowsApplied        Int                 @default(0) @map("rows_applied")
-  rowsRejected       Int                 @default(0) @map("rows_rejected")
-  rowsRemoved        Int                 @default(0) @map("rows_removed")
-  error              String?
-  isCurrent          Boolean             @default(false) @map("is_current")
-  startedAt          DateTime            @default(now()) @map("started_at")
-  finishedAt         DateTime?           @map("finished_at")
+  id                String              @id @default(uuid()) @db.Uuid
+  source            String // e.g. "fmcsa_company_census"
+  datasetId         String              @map("dataset_id") // az4n-8mr2
+  mode              String // full | incremental
+  status            DatasetImportStatus @default(RUNNING)
+  fileName          String?             @map("file_name")
+  fileSha256        String?             @map("file_sha256")
+  sourcePublishedAt DateTime?           @map("source_published_at")
+  rowsRead          Int                 @default(0) @map("rows_read")
+  rowsApplied       Int                 @default(0) @map("rows_applied")
+  rowsRejected      Int                 @default(0) @map("rows_rejected")
+  rowsRemoved       Int                 @default(0) @map("rows_removed")
+  error             String?
+  isCurrent         Boolean             @default(false) @map("is_current")
+  startedAt         DateTime            @default(now()) @map("started_at")
+  finishedAt        DateTime?           @map("finished_at")
 
   @@index([status, startedAt])
   @@map("carrier_dataset_imports")
@@ -1868,20 +1898,20 @@ model CarrierLookupLog {
 
 /// First-party funnel and conversion events. No PII in properties.
 model FunnelEvent {
-  id             String   @id @default(uuid()) @db.Uuid
-  name           String // assessment_started, assessment_completed, registration, checkout_initiated, first_payment, renewal, one_time_purchase, refund, cancellation, payment_failed
-  dedupeKey      String?  @unique @map("dedupe_key")
-  visitorKey     String?  @map("visitor_key")
-  sessionKey     String?  @map("session_key")
-  userId         String?  @map("user_id") @db.Uuid
-  organizationId String?  @map("organization_id") @db.Uuid
-  valueCents     Int?     @map("value_cents")
-  currency       String?
-  livemode       Boolean  @default(false)
-  properties     Json     @default("{}")
+  id               String    @id @default(uuid()) @db.Uuid
+  name             String // assessment_started, assessment_completed, registration, checkout_initiated, first_payment, renewal, one_time_purchase, refund, cancellation, payment_failed
+  dedupeKey        String?   @unique @map("dedupe_key")
+  visitorKey       String?   @map("visitor_key")
+  sessionKey       String?   @map("session_key")
+  userId           String?   @map("user_id") @db.Uuid
+  organizationId   String?   @map("organization_id") @db.Uuid
+  valueCents       Int?      @map("value_cents")
+  currency         String?
+  livemode         Boolean   @default(false)
+  properties       Json      @default("{}")
   // Set once the browser has been handed this conversion (ad-platform dedupe).
   clientReportedAt DateTime? @map("client_reported_at")
-  occurredAt     DateTime @default(now()) @map("occurred_at")
+  occurredAt       DateTime  @default(now()) @map("occurred_at")
 
   @@index([name, occurredAt])
   @@index([organizationId])

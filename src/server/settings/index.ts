@@ -112,6 +112,48 @@ export const SETTINGS = {
     schema: z.array(topic).max(40),
     default: [] as AssessmentTopic[],
   },
+  "billing.access": {
+    label: "Subscription access rules",
+    description: "Grace period for failed payments, tolerance for a missed renewal, read-only retention after cancellation, and fleet limit enforcement.",
+    schema: z.object({
+      pastDueGraceDays: z.number().int().min(0).max(30),
+      periodEndGraceDays: z.number().int().min(0).max(14),
+      readOnlyRetentionDays: z.number().int().min(30).max(3650),
+      fleetLimitMode: z.enum(["off", "warn", "enforce"]),
+    }),
+    default: { pastDueGraceDays: 7, periodEndGraceDays: 3, readOnlyRetentionDays: 90, fleetLimitMode: "warn" as "off" | "warn" | "enforce" },
+  },
+  "reminders.schedule": {
+    label: "Reminder schedule",
+    description: "When reminders go out for dates customers track (documents, licenses, registrations, custom tasks). Rule-based tasks use each rule's own schedule.",
+    schema: z.object({
+      daysBefore: z.array(z.number().int().min(0).max(365)).max(10),
+      daysAfter: z.array(z.number().int().min(1).max(365)).max(5),
+      emailEnabled: z.boolean(),
+    }),
+    default: { daysBefore: [60, 30, 14, 7, 1, 0], daysAfter: [1, 7, 30], emailEnabled: true },
+  },
+  "dq.checklist": {
+    label: "Driver qualification file checklist",
+    description: "Organizational checklist of items customers keep in each driver's file. Pending professional review: it helps organize records and does not state legal requirements.",
+    schema: z.array(z.object({
+      key: z.string().regex(/^[a-z0-9_]{2,40}$/),
+      label: z.string().trim().min(2).max(120),
+      help: z.string().trim().max(300),
+      category: z.enum(["CDL", "MEDICAL_CERTIFICATE", "DRIVER_QUALIFICATION", "TRAINING_CERTIFICATE", "GENERAL"]),
+      tracksExpiration: z.boolean(),
+    })).max(30),
+    default: [
+      { key: "application", label: "Employment application", help: "The driver's signed application for employment.", category: "DRIVER_QUALIFICATION", tracksExpiration: false },
+      { key: "license_copy", label: "Driver's license copy", help: "A copy of the current license. Add the expiration date to get renewal reminders.", category: "CDL", tracksExpiration: true },
+      { key: "medical_certificate", label: "Medical examiner's certificate", help: "The current medical card. Add the expiration date to get renewal reminders.", category: "MEDICAL_CERTIFICATE", tracksExpiration: true },
+      { key: "mvr_initial", label: "Motor vehicle record (pre-hire)", help: "Driving record obtained when the driver was hired.", category: "DRIVER_QUALIFICATION", tracksExpiration: false },
+      { key: "mvr_annual", label: "Annual driving record review", help: "Most recent annual review of the driver's record.", category: "DRIVER_QUALIFICATION", tracksExpiration: true },
+      { key: "road_test", label: "Road test certificate or equivalent", help: "Certificate of road test, or the document accepted in its place.", category: "DRIVER_QUALIFICATION", tracksExpiration: false },
+      { key: "employer_history", label: "Previous employer safety history", help: "Responses to safety performance history inquiries.", category: "DRIVER_QUALIFICATION", tracksExpiration: false },
+      { key: "clearinghouse", label: "Clearinghouse query record", help: "Record of the most recent Drug and Alcohol Clearinghouse query, where it applies.", category: "DRIVER_QUALIFICATION", tracksExpiration: true },
+    ],
+  },
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS;

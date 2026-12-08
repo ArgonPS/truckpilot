@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AlertTriangleIcon, CalendarClockIcon, FileWarningIcon, MegaphoneIcon, TruckIcon, UserCheckIcon, UsersIcon, ActivityIcon, InfoIcon } from "lucide-react";
+import { CheckCircle2Icon, CircleIcon, AlertTriangleIcon, CalendarClockIcon, FileWarningIcon, MegaphoneIcon, TruckIcon, UserCheckIcon, UsersIcon, ActivityIcon, InfoIcon } from "lucide-react";
 import { requireOrgContext } from "@/server/auth/session";
 import { getOrganizationOverview } from "@/server/modules/organizations";
 import { listActiveAnnouncements } from "@/server/modules/catalog";
@@ -11,7 +11,6 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TASK_STATUS_LABEL, TASK_STATUS_VARIANT } from "@/lib/task-status";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { db } from "@/server/db/client";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -19,6 +18,12 @@ export const metadata: Metadata = { title: "Overview" };
 const ACTION_LABELS: Record<string, string> = {
   "org.create": "Organization created", "org.update": "Company profile updated", "member.invite": "Team member invited",
   "member.accept_invite": "Team member joined", "member.revoke": "Team member removed",
+  "driver.create": "Driver added", "driver.update": "Driver updated", "vehicle.create": "Vehicle added", "vehicle.update": "Vehicle updated",
+  "vehicle.assign_driver": "Driver assigned to vehicle", "vehicle.maintenance.add": "Maintenance logged", "vehicle.inspection.add": "Inspection logged",
+  "document.upload": "Document uploaded", "document.version_upload": "New document version uploaded", "document.preview": "Document previewed", "document.update": "Document details updated",
+  "document.delete": "Document deleted", "document.download": "Document downloaded", "document.quarantined": "Upload blocked by security scan",
+  "task.complete": "Task completed", "task.create": "Task added", "task.status": "Task status changed", "support.ticket.create": "Support request opened",
+  "subscription.activated": "Subscription activated", "report.export": "Report exported",
 };
 
 export default async function OverviewPage() {
@@ -30,6 +35,15 @@ export default async function OverviewPage() {
     db.auditLog.findFirst({ where: { organizationId: ctx.organizationId, action: "org.usdot_already_claimed" }, select: { id: true } }),
   ]);
   const readiness = computeReadiness(o.taskStatuses);
+  const facts = (o.org.complianceFacts ?? {}) as Record<string, unknown>;
+  const quickStart = [
+    { done: Object.keys(facts).length > 0, label: "Confirm your operation details", href: "/app/settings/compliance", perm: "org:update" },
+    { done: o.activeDrivers > 0, label: "Add your drivers (including yourself)", href: "/app/drivers/new", perm: "drivers:write" },
+    { done: o.activeVehicles > 0, label: "Add your trucks and trailers", href: "/app/vehicles/new", perm: "vehicles:write" },
+    { done: o.documents > 0, label: "Upload key documents (license, medical card, registration, insurance)", href: "/app/documents", perm: "documents:write" },
+    { done: readiness.completed > 0, label: "Review your task list and complete a task", href: "/app/compliance", perm: "tasks:write" },
+  ].filter((s) => ctx.permissions.has(s.perm as "org:update"));
+  const showQuickStart = quickStart.some((s) => !s.done);
   const authority = o.org.carrierProfile?.operatingAuthorityStatus;
 
   return (
@@ -46,19 +60,25 @@ export default async function OverviewPage() {
         }
       />
 
-      {!o.subscription && ctx.permissions.has("billing:read") && (
-        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-accent bg-card p-5 sm:flex-row sm:items-center sm:justify-between" data-testid="choose-plan-banner">
-          <div>
-            <p className="font-semibold text-primary">Finish setting up: choose your plan</p>
-            <p className="text-sm text-muted-foreground">Your dashboard features turn on once your subscription payment is confirmed.</p>
-          </div>
-          <Button variant="accent" asChild><Link href={`/app/billing${latestAssessment?.suggestedPlanKey ? `?plan=${latestAssessment.suggestedPlanKey}` : ""}`}>View plans</Link></Button>
-        </div>
-      )}
       {usdotConflict && !o.org.usdotNumber && (
         <div className="mb-4 rounded-xl border border-warning/40 bg-warning-soft p-4 text-sm" role="status">
           The USDOT number you entered is already linked to another TruckPilot account, so we didn&apos;t add it to yours. <Link href="/contact?topic=usdot-ownership" className="underline">Contact support</Link> to verify ownership.
         </div>
+      )}
+      {showQuickStart && (
+        <Card className="mb-4" data-testid="quick-start">
+          <CardHeader><CardTitle>Get set up</CardTitle></CardHeader>
+          <CardContent>
+            <ol className="grid gap-2 text-sm sm:grid-cols-2">
+              {quickStart.map((step) => (
+                <li key={step.href} className="flex items-start gap-2">
+                  {step.done ? <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-success" aria-label="Done" /> : <CircleIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-label="To do" />}
+                  {step.done ? <span className="text-muted-foreground line-through">{step.label}</span> : <Link href={step.href} className="text-accent underline-offset-2 hover:underline">{step.label}</Link>}
+                </li>
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
       )}
       {latestAssessment && (
         <p className="mb-4 text-sm"><Link href={`/assessment/results/${latestAssessment.id}`} className="text-accent underline">View your preliminary assessment</Link> from {formatDate(latestAssessment.createdAt, { dateStyle: "medium" })}.</p>
@@ -110,7 +130,7 @@ export default async function OverviewPage() {
               <ul className="divide-y">
                 {o.upcoming.map((t) => (
                   <li key={t.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-                    <span className="truncate">{t.title}</span>
+                    <Link href={`/app/compliance/${t.id}`} className="truncate hover:underline">{t.title}</Link>
                     <span className="flex shrink-0 items-center gap-2">
                       <Badge variant={TASK_STATUS_VARIANT[t.status]}>{TASK_STATUS_LABEL[t.status]}</Badge>
                       <span className="w-24 text-right text-muted-foreground">{formatDate(t.dueOn)}</span>
@@ -124,7 +144,7 @@ export default async function OverviewPage() {
         <div className="grid gap-4">
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><FileWarningIcon className="size-4 text-accent" /> Documents needing attention</CardTitle></CardHeader>
-            <CardContent><p className="text-3xl font-bold text-primary">{o.docsAttention}</p><p className="text-xs text-muted-foreground">Expiring within 30 days or awaiting a security scan</p></CardContent>
+            <CardContent><Link href="/app/documents?expiring=30" className="text-3xl font-bold text-primary hover:underline">{o.docsAttention}</Link><p className="text-xs text-muted-foreground">Expiring within 30 days or awaiting a security scan</p></CardContent>
           </Card>
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><UserCheckIcon className="size-4 text-accent" /> Compliance specialist</CardTitle></CardHeader>

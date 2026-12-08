@@ -68,4 +68,22 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<string, TemplateDef> = {
     subject: "We received your message (ref {{reference}})",
     bodyText: "Hi {{name}},\n\nThanks for reaching out. We received your message and will reply by email, usually within one business day. Your reference is {{reference}}." + FOOTER,
   },
+  reminder_digest: {
+    description: "Daily digest of upcoming and overdue dates (tasks, documents, renewals). Sent only on days something is on the reminder schedule.",
+    variables: ["name", "companyName", "count", "items", "appUrl", "preferencesUrl"],
+    subject: "{{count}} upcoming or overdue items for {{companyName}}",
+    bodyText: "Hi {{name}},\n\nHere's what's coming up or past due for {{companyName}}:\n\n{{items}}\n\nOpen your compliance center to update or complete them:\n{{appUrl}}\n\nDates come from your rules checklist and the records you entered. Reminders are a convenience, not a guarantee; please keep your own calendar for critical deadlines.\n\nChange email preferences: {{preferencesUrl}}" + FOOTER,
+  },
+  support_ticket_reply: {
+    description: "A support agent replied to a customer's ticket.",
+    variables: ["name", "reference", "ticketUrl"],
+    subject: "New reply on your support request ({{reference}})",
+    bodyText: "Hi {{name}},\n\nOur team replied to your support request {{reference}}. Read and respond here:\n\n{{ticketUrl}}" + FOOTER,
+  },
+  document_quarantined: {
+    description: "An uploaded file failed the malware scan.",
+    variables: ["name", "documentTitle", "documentsUrl"],
+    subject: "A file you uploaded was blocked by our malware scan",
+    bodyText: "Hi {{name}},\n\nThe file you uploaded for \"{{documentTitle}}\" was flagged by our malware scan, so we blocked it and nobody can download it. If you think this is a mistake, scan the file on your device and upload a clean copy:\n\n{{documentsUrl}}" + FOOTER,
+  },
 };
