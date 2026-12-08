@@ -17,7 +17,7 @@ export default function TermsPage() {
       <h2>4. Accounts and security</h2>
       <ul><li>You must provide accurate information and keep your credentials secure.</li><li>Account owners are responsible for the team members they invite and the permissions they grant.</li></ul>
       <h2>5. Subscriptions and billing</h2>
-      <ul><li>Subscriptions renew automatically at the end of each billing period until cancelled.</li><li>You can cancel at any time from your billing page; cancellation takes effect at the end of the current period.</li><li>Prices, included features and add-on charges are shown before purchase. See our Refund &amp; Cancellation Policy.</li></ul>
+      <ul><li>Subscriptions renew automatically at the end of each billing period until cancelled.</li><li>You can cancel at any time from your billing page; cancellation takes effect at the end of the current period.</li><li>Prices, included features and add-on charges are shown before purchase. See our Refund &amp; Cancellation Policy.</li><li>Paid features are activated only after your payment is confirmed. If a renewal payment fails, you keep full access for a short grace period (see our Privacy Policy); after that your account becomes read-only until payment succeeds. Read-only accounts can still view and export their records.</li><li>After cancellation your records remain available read-only for the retention period described in our Privacy Policy.</li></ul>
       <h2>6. Professional services</h2>
       <p>Service fees are private fees for our assistance. Government fees are separate. Regulated services are performed only by appropriately qualified or authorized personnel. We do not submit filings to government agencies automatically.</p>
       <h2>7. Third-party partners</h2>

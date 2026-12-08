@@ -121,7 +121,7 @@ export default async function OverviewPage() {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="min-w-0 lg:col-span-2">
           <CardHeader><CardTitle className="flex items-center gap-2"><CalendarClockIcon className="size-4 text-accent" /> Upcoming deadlines (30 days)</CardTitle></CardHeader>
           <CardContent>
             {o.upcoming.length === 0 ? (
@@ -129,11 +129,11 @@ export default async function OverviewPage() {
             ) : (
               <ul className="divide-y">
                 {o.upcoming.map((t) => (
-                  <li key={t.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-                    <Link href={`/app/compliance/${t.id}`} className="truncate hover:underline">{t.title}</Link>
+                  <li key={t.id} className="flex flex-col gap-1 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                    <Link href={`/app/compliance/${t.id}`} className="min-w-0 hover:underline sm:truncate">{t.title}</Link>
                     <span className="flex shrink-0 items-center gap-2">
                       <Badge variant={TASK_STATUS_VARIANT[t.status]}>{TASK_STATUS_LABEL[t.status]}</Badge>
-                      <span className="w-24 text-right text-muted-foreground">{formatDate(t.dueOn)}</span>
+                      <span className="text-muted-foreground sm:w-24 sm:text-right">{formatDate(t.dueOn)}</span>
                     </span>
                   </li>
                 ))}

@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/marketing/legal-page";
 import { brand } from "@/config/brand";
+import { getSetting } from "@/server/settings";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Privacy policy", alternates: { canonical: "/privacy" } };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const access = await getSetting("billing.access");
   return (
     <LegalPage title="Privacy policy" updated="December 8, 2026">
       <p>This policy explains how {brand.legalName} collects, uses and protects information when you use {brand.name}.</p>
@@ -25,7 +29,14 @@ export default function PrivacyPage() {
       <h2>Security</h2>
       <p>Data is encrypted in transit and at rest. Documents are stored privately and never published at public URLs. Access is limited by role and logged.</p>
       <h2>Retention, export and deletion</h2>
-      <p>You can request an export or deletion of your data. Some financial records must be retained as required by law.</p>
+      <p>You can export your records (tasks, drivers, vehicles, document index and maintenance log) as CSV files and download your documents at any time from your account, including after your subscription ends.</p>
+      <ul>
+        <li><strong>Payment problems:</strong> if a renewal payment fails, full access continues for {access.pastDueGraceDays} days while you update your payment method. After that the account becomes read-only until payment succeeds.</li>
+        <li><strong>After cancellation or lapse:</strong> your account stays available in read-only mode, so you can view, download and export your records, for at least {access.readOnlyRetentionDays} days after the subscription ends.</li>
+        <li><strong>After the retention period:</strong> we may delete your documents and records. We&apos;ll email the account owner before any deletion. You can ask us to delete your data sooner by contacting support.</li>
+        <li><strong>Deleted documents</strong> are removed from your vault immediately. Stored copies are permanently deleted under our retention schedule.</li>
+        <li>Some records, such as payment and tax records and security audit logs, are kept longer where the law requires.</li>
+      </ul>
       <h2>Your choices and rights</h2>
       <p>[State-specific rights and cookie/consent details to be completed by counsel.]</p>
       <h2>Contact</h2>

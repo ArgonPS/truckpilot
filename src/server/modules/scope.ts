@@ -12,14 +12,15 @@ import type { OrgPermission } from "@/server/auth/permissions";
 export function driverScope(ctx: TenantContext): Prisma.DriverWhereInput {
   if (!ctx.permissions.has("drivers:read")) {
     if (!ctx.driverId) throw new AuthorizationError();
-    return { organizationId: ctx.organizationId, id: ctx.driverId };
+    return { organizationId: ctx.organizationId, AND: [{ id: ctx.driverId }] };
   }
-  return { organizationId: ctx.organizationId, ...(ctx.scopedDriverIds.length ? { id: { in: [...ctx.scopedDriverIds] } } : {}) };
+  // The restriction lives under AND so callers can add `id: x` without overriding it.
+  return { organizationId: ctx.organizationId, ...(ctx.scopedDriverIds.length ? { AND: [{ id: { in: [...ctx.scopedDriverIds] } }] } : {}) };
 }
 
 export function vehicleScope(ctx: TenantContext): Prisma.VehicleWhereInput {
   assertPermission(ctx, "vehicles:read");
-  return { organizationId: ctx.organizationId, ...(ctx.scopedVehicleIds.length ? { id: { in: [...ctx.scopedVehicleIds] } } : {}) };
+  return { organizationId: ctx.organizationId, ...(ctx.scopedVehicleIds.length ? { AND: [{ id: { in: [...ctx.scopedVehicleIds] } }] } : {}) };
 }
 
 /** Documents and tasks follow the same scoping as the driver/vehicle they belong to. */

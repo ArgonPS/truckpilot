@@ -53,3 +53,26 @@ test("mobile visitor completes the assessment without a USDOT number", async ({ 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+test("mobile customer app: task list, documents and calendar agenda fit the screen", async ({ page }) => {
+  const { login } = await import("./helpers");
+  await login(page, "owner@example.com");
+  for (const path of ["/app", "/app/compliance", "/app/documents", "/app/drivers", "/app/vehicles", "/app/reports"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, path).toBeLessThanOrEqual(1);
+  }
+  await page.goto("/app/calendar");
+  await expect(page.getByTestId("calendar-agenda")).toBeVisible();
+  await expect(page.getByTestId("calendar-grid")).toBeHidden();
+  await page.goto("/app/documents");
+  await expect(page.getByTestId("document-uploader")).toBeVisible();
+});
+
+test("mobile landing page shows the assessment call to action above pricing", async ({ page }) => {
+  await page.goto("/lp/owner-operator-compliance");
+  await expect(page.getByTestId("lp-cta")).toBeInViewport();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+});

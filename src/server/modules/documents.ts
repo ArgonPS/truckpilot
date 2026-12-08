@@ -239,7 +239,7 @@ export class NotDownloadableError extends Error {
  */
 export async function createDownloadUrl(ctx: TenantContext, documentId: string, opts: { versionId?: string | null; inline?: boolean } = {}) {
   const doc = await getDocument(ctx, documentId);
-  const version = opts.versionId ? doc.versions.find((v) => v.id === opts.versionId) : doc.versions.find((v) => v.id === doc.currentVersionId);
+  const version = opts.versionId ? doc.versions.find((v) => v.id === opts.versionId) : doc.versions.find((v) => v.id === doc.currentVersionId) ?? doc.versions[0]; // newest, to explain a pending/blocked scan
   if (!version) throw new NotFoundError("File");
   if (version.scanStatus !== "CLEAN") {
     throw new NotDownloadableError(version.scanStatus === "INFECTED" ? "This file was quarantined by the malware scan and can't be downloaded." : "This file is still being scanned for malware. Try again in a minute.");
