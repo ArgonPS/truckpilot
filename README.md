@@ -48,6 +48,7 @@ anything else (not found). Verification and reset emails print to the dev server
 
 ## Documentation
 
+- `docs/CURSOR_HANDOFF.md` — **start here**: how the app works, setup, status, rules (for Cursor/AI agents)
 - `docs/PRODUCT_SPEC.md` — product specification digest
 - `docs/ARCHITECTURE.md` — modules, request flow, decisions, integrations
 - `docs/DATABASE.md` — schema conventions and entity groups
