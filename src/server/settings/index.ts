@@ -186,6 +186,17 @@ export const SETTINGS = {
       ],
     },
   },
+  "retention.policy": {
+    label: "Data retention",
+    description: "Automated deletion. Ended subscriptions stay read-only for billing.access.readOnlyRetentionDays, then the organization's records and files are deleted (billing records and audit logs are kept). Owners can request deletion, which runs after deletionGraceDays. Deleted documents are purged after deletedDocumentDays.",
+    schema: z.object({
+      purgeLapsedAccounts: z.boolean(),
+      deletionGraceDays: z.number().int().min(1).max(90),
+      deletedDocumentDays: z.number().int().min(1).max(365),
+      noticeDaysBefore: z.array(z.number().int().min(1).max(90)).max(4),
+    }),
+    default: { purgeLapsedAccounts: true, deletionGraceDays: 30, deletedDocumentDays: 30, noticeDaysBefore: [30, 7] },
+  },
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS;

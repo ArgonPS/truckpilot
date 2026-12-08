@@ -15,6 +15,8 @@ import { PageHeader } from "@/components/app/page-header";
 import { dateValue } from "@/components/app/fields";
 import { DocumentMetaForm } from "@/components/documents/document-meta-form";
 import { DocumentUploader } from "@/components/documents/uploader";
+import { AiSuggestionCard } from "@/components/documents/ai-suggestion";
+import { readSuggestion } from "@/server/modules/document-ai";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,6 +35,7 @@ export default async function DocumentPage({ params }: PageProps<"/app/documents
   const canEdit = ctx.permissions.has("documents:write") && ent.access.canWrite && ent.features.has("feature.documents");
   const current = doc.versions.find((v) => v.id === doc.currentVersionId) ?? doc.versions[0];
   const href = (inline: boolean, versionId?: string) => `/api/documents/${doc.id}/download?${new URLSearchParams({ ...(inline ? { inline: "1" } : {}), ...(versionId ? { version: versionId } : {}) })}`;
+  const suggestion = doc.aiStatus === "READY" ? readSuggestion(doc.extractedData) : null;
   const previewable = current?.scanStatus === "CLEAN" && (current.mimeType === "application/pdf" || (current.mimeType.startsWith("image/") && current.mimeType !== "image/heic"));
 
   return (
@@ -65,6 +68,10 @@ export default async function DocumentPage({ params }: PageProps<"/app/documents
           </CardContent>
         </Card>
         <div className="grid content-start gap-4 lg:col-span-2">
+          {doc.aiStatus === "READY" && suggestion && (
+            <AiSuggestionCard documentId={doc.id} s={suggestion.suggestion} isTestData={suggestion.isTestData} canEdit={canEdit && ent.features.has("feature.ai_documents")} />
+          )}
+          {doc.aiStatus === "PENDING" && <p className="text-xs text-muted-foreground" data-testid="ai-pending">Suggested details are being prepared. Refresh in a moment.</p>}
           <Card>
             <CardHeader><CardTitle>Details</CardTitle></CardHeader>
             <CardContent>

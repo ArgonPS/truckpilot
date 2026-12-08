@@ -86,4 +86,16 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<string, TemplateDef> = {
     subject: "A file you uploaded was blocked by our malware scan",
     bodyText: "Hi {{name}},\n\nThe file you uploaded for \"{{documentTitle}}\" was flagged by our malware scan, so we blocked it and nobody can download it. If you think this is a mistake, scan the file on your device and upload a clean copy:\n\n{{documentsUrl}}" + FOOTER,
   },
+  data_deletion_notice: {
+    description: "Sent before an organization's data is permanently deleted (ended subscription past retention, or a deletion request).",
+    variables: ["name", "organizationName", "deleteOn", "reason", "dataUrl"],
+    subject: "Your TruckPilot Pro records for {{organizationName}} will be deleted on {{deleteOn}}",
+    bodyText: "Hi {{name}},\n\n{{reason}} On {{deleteOn}} we will permanently delete the records, documents and files stored for {{organizationName}}. Billing records and security logs are kept as required for accounting and security.\n\nTo keep a copy, download your data export before then:\n\n{{dataUrl}}\n\nTo keep your account, renew your subscription or cancel the deletion request on the same page." + FOOTER,
+  },
+  data_deletion_completed: {
+    description: "Confirms an organization's data was deleted.",
+    variables: ["name", "organizationName"],
+    subject: "Your TruckPilot Pro records for {{organizationName}} were deleted",
+    bodyText: "Hi {{name}},\n\nAs scheduled, we deleted the records, documents and files stored for {{organizationName}}. Billing records and security logs are kept as required for accounting and security. Your user login still works for any other company you belong to." + FOOTER,
+  },
 };

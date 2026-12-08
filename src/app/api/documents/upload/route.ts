@@ -1,4 +1,5 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
+import { processDocumentAi } from "@/server/modules/document-ai";
 import { getTenantContext, getCurrentUser, AuthorizationError } from "@/server/auth/session";
 import { uploadDocument, UploadError } from "@/server/modules/documents";
 import { EntitlementError } from "@/server/modules/billing";
@@ -38,6 +39,8 @@ export async function POST(req: NextRequest) {
       meta: { title: s("title") || file.name.replace(/\.[^.]+$/, ""), category: (s("category") ?? "GENERAL") as "GENERAL", description: s("description"), expiresOn: s("expiresOn"), driverId: s("driverId"), vehicleId: s("vehicleId"), dqItemKey: s("dqItemKey") },
       documentId: s("documentId") || null, taskId: s("taskId") || null,
     });
+    // Suggestions run after the response so uploads stay fast; the cron job picks up anything missed.
+    if (r.scanStatus === "CLEAN") after(() => processDocumentAi({ documentId: r.documentId, limit: 1 }).catch(() => undefined));
     return NextResponse.json(r, { status: 201 });
   } catch (e) {
     if (e instanceof UploadError) return err(422, "invalid_file", e.message);

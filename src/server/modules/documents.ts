@@ -1,7 +1,8 @@
 import "server-only";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
-import type { DocumentCategory, Prisma, ScanStatus } from "@/generated/prisma/client";
+import { Prisma, type DocumentCategory, type ScanStatus } from "@/generated/prisma/client";
+import { shouldQueueAi } from "@/server/modules/document-ai";
 import { db } from "@/server/db/client";
 import { writeAuditLog } from "@/server/audit/log";
 import { AuthorizationError, type TenantContext } from "@/server/auth/session";
@@ -128,6 +129,7 @@ export async function uploadDocument(ctx: TenantContext, input: UploadInput) {
   const task = input.taskId ? await db.complianceTask.findFirst({ where: { AND: [subjectScope(ctx, "tasks:read"), { id: input.taskId }] }, select: { id: true } }) : null;
   if (input.taskId && !task) throw new NotFoundError("Task");
 
+  const aiQueued = await shouldQueueAi(ctx.organizationId).catch(() => false);
   const docId = existing?.id ?? randomUUID();
   const versionNumber = existing ? Math.max(0, ...existing.versions.map((v) => v.versionNumber)) + 1 : 1;
   const key = `org/${ctx.organizationId}/doc/${docId}/v${versionNumber}-${randomBytes(8).toString("hex")}.${type.ext}`;
@@ -153,6 +155,7 @@ export async function uploadDocument(ctx: TenantContext, input: UploadInput) {
         data: {
           id: docId, organizationId: ctx.organizationId, title: meta.title, category: meta.category, description: meta.description, expiresOn: meta.expiresOn,
           driverId: meta.driverId, vehicleId: meta.vehicleId, dqItemKey: meta.dqItemKey, uploadedById: ctx.userId,
+          aiStatus: aiQueued ? "PENDING" : null,
           status: scanStatus === "CLEAN" ? "ACTIVE" : scanStatus === "INFECTED" ? "QUARANTINED" : "PENDING_SCAN",
         },
       });
@@ -163,7 +166,7 @@ export async function uploadDocument(ctx: TenantContext, input: UploadInput) {
     if (scanStatus === "CLEAN") {
       await tx.document.update({
         where: { id: docId },
-        data: { currentVersionId: versionId, status: "ACTIVE", ...(existing ? { expiresOn: meta.expiresOn ?? existing.expiresOn, title: meta.title, description: meta.description ?? existing.description } : {}) },
+        data: { currentVersionId: versionId, status: "ACTIVE", ...(existing && aiQueued ? { aiStatus: "PENDING", extractedData: Prisma.DbNull, extractionConfirmedAt: null } : {}), ...(existing ? { expiresOn: meta.expiresOn ?? existing.expiresOn, title: meta.title, description: meta.description ?? existing.description } : {}) },
       });
     }
     if (task) await tx.taskDocument.upsert({ where: { taskId_documentId: { taskId: task.id, documentId: docId } }, update: {}, create: { taskId: task.id, documentId: docId } });
