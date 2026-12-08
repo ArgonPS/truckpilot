@@ -35,7 +35,7 @@ export default async function CoursePage({ params }: PageProps<"/app/academy/[sl
         {sources.length > 0 && (course.reviewedByName
           ? <Badge variant="outline">Reviewed by {course.reviewedByName}</Badge>
           : <Badge variant="outline">Not yet professionally reviewed</Badge>)}
-        {readOnly && <Badge variant="warning">Read-only account: progress can't be saved</Badge>}
+        {readOnly && <Badge variant="warning">Read-only account: progress can&apos;t be saved</Badge>}
       </div>
       {sources.length > 0 && (
         <p className="mb-4 rounded-md bg-muted p-3 text-xs text-muted-foreground">

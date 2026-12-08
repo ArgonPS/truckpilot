@@ -77,6 +77,17 @@ export class StripePaymentProvider implements PaymentProvider {
     );
   }
 
+  async setAddOnQuantities(subscriptionId: string, items: { priceId: string; itemId: string | null; quantity: number }[], idempotencyKey: string) {
+    const sub = await this.stripe.subscriptions.update(
+      subscriptionId,
+      { items: items.map((i) => (i.itemId ? { id: i.itemId, quantity: i.quantity } : { price: i.priceId, quantity: i.quantity })), proration_behavior: "create_prorations" },
+      { idempotencyKey },
+    );
+    const out: Record<string, string> = {};
+    for (const it of sub.items.data) out[it.price.id] = it.id;
+    return out;
+  }
+
   async createRefund(i: { paymentIntentId: string; amountCents: number; idempotencyKey: string; metadata: Record<string, string> }) {
     const r = await this.stripe.refunds.create({ payment_intent: i.paymentIntentId, amount: i.amountCents, metadata: i.metadata }, { idempotencyKey: i.idempotencyKey });
     return { id: r.id, status: r.status ?? "pending" };

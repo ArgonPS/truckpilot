@@ -20,6 +20,7 @@ class DisabledPaymentProvider implements PaymentProvider {
   createPortalSession = async () => this.fail();
   setCancelAtPeriodEnd = async () => this.fail();
   changeSubscriptionPrice = async () => this.fail();
+  setAddOnQuantities = async () => this.fail();
   createRefund = async () => this.fail();
   retrieveSubscription = async () => this.fail();
   getInvoicePaymentIntentId = async () => null;

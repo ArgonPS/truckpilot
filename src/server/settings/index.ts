@@ -121,7 +121,7 @@ export const SETTINGS = {
       readOnlyRetentionDays: z.number().int().min(30).max(3650),
       fleetLimitMode: z.enum(["off", "warn", "enforce"]),
     }),
-    default: { pastDueGraceDays: 7, periodEndGraceDays: 3, readOnlyRetentionDays: 90, fleetLimitMode: "warn" as "off" | "warn" | "enforce" },
+    default: { pastDueGraceDays: 7, periodEndGraceDays: 3, readOnlyRetentionDays: 90, fleetLimitMode: "enforce" as "off" | "warn" | "enforce" },
   },
   "reminders.schedule": {
     label: "Reminder schedule",

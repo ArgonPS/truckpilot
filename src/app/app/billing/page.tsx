@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireOrgContext } from "@/server/auth/session";
 import { getBillingOverview, recurringDisclosure, resolvePriceId } from "@/server/modules/billing";
+import { getFleetUsage } from "@/server/modules/fleet-billing";
 import { getPaymentProvider } from "@/server/providers/payments";
 import { PageHeader } from "@/components/app/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +26,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/bill
   const sp = await searchParams;
   const interval = sp.interval === "year" ? "year" : "month";
   const preferred = typeof sp.plan === "string" ? sp.plan : null;
-  const [data, provider] = await Promise.all([getBillingOverview(ctx), getPaymentProvider()]);
+  const [data, provider, usage] = await Promise.all([getBillingOverview(ctx), getPaymentProvider(), getFleetUsage(ctx.organizationId)]);
   const canManage = ctx.permissions.has("billing:manage");
   const sub = data.subscription;
   const purchasable = data.plans.filter((p) => p.isPurchasable);
@@ -53,6 +54,24 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/bill
             {sub.currentPeriodEnd && !sub.cancelAtPeriodEnd && <>Next charge on {formatDate(sub.currentPeriodEnd, { dateStyle: "medium" })}.</>}
             {sub.cancelAtPeriodEnd && <>You won&apos;t be charged again. Access continues until the end of the period.</>}
           </p>
+          {usage && (
+            <div className="mt-4 grid gap-2 rounded-lg border p-3 text-sm sm:grid-cols-2" data-testid="fleet-usage">
+              {(["vehicles", "drivers"] as const).map((k) => {
+                const u = usage[k];
+                const cap = u.billable ? u.max : u.included + u.granted;
+                return (
+                  <div key={k}>
+                    <p className="font-medium capitalize">{k}: {u.count} active{cap !== null ? ` of ${cap} allowed` : ""}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {u.included} included{u.billable ? `, then ${formatCents(u.unitCents)} each per billing period` : ""}.
+                      {u.extras > 0 && ` ${u.extras} extra ${u.extras === 1 ? k.slice(0, -1) : k} billed.`}
+                      {!u.billable && cap !== null && u.count > cap && " You're over your plan's limit. Upgrade to keep adding."}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           {sub.status === "PAST_DUE" && <p className="mt-2 text-sm text-warning">Your last payment didn&apos;t go through. Stripe will retry automatically; update your payment method to avoid interruption.</p>}
           {canManage && <CurrentPlanActions cancelAtPeriodEnd={sub.cancelAtPeriodEnd} hasCustomer={Boolean(data.org.stripeCustomerId)} paymentsReady={paymentsReady} />}
           {canManage && paymentsReady && purchasable.length > 1 && (
