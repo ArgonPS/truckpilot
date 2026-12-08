@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Edit partner" };
 
 export default async function AdminPartnerPage({ params }: PageProps<"/admin/partners/[id]">) {
   const { id } = await params;
-  const staff = await requireStaff("admin:content:manage");
+  const staff = await requireStaff("admin:partners:manage");
   const p = (await listPartnersForAdmin(staff)).find((x) => x.id === id);
   if (!p) notFound();
   return (

@@ -11,7 +11,7 @@ import { formatDate, formatCents } from "@/lib/format";
 export const metadata: Metadata = { title: "Partner conversions" };
 
 export default async function ConversionsPage() {
-  const staff = await requireStaff("admin:content:manage");
+  const staff = await requireStaff("admin:partners:manage");
   const [rows, partners] = await Promise.all([listConversions(staff), listPartnersForAdmin(staff)]);
   return (
     <>

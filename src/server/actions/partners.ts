@@ -6,7 +6,7 @@ import { recordLegalReview, rotatePostbackSecret, saveManualConversion, savePart
 import { formObject, toActionError, type ActionState } from "./_result";
 
 export async function savePartnerAction(id: string | null, _prev: ActionState, fd: FormData): Promise<ActionState> {
-  const staff = await requireStaff("admin:content:manage");
+  const staff = await requireStaff("admin:partners:manage");
   let newId: string;
   try {
     newId = (await savePartner(staff, id, { ...formObject(fd), requiresLicensedReferral: fd.get("requiresLicensedReferral") === "on" } as never)).id;
@@ -19,7 +19,7 @@ export async function savePartnerAction(id: string | null, _prev: ActionState, f
 }
 
 export async function recordLegalReviewAction(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
-  const staff = await requireStaff("admin:content:manage");
+  const staff = await requireStaff("admin:partners:manage");
   try {
     await recordLegalReview(staff, id, String(fd.get("reviewer") ?? ""));
     revalidatePath(`/admin/partners/${id}`);
@@ -30,7 +30,7 @@ export async function recordLegalReviewAction(id: string, _prev: ActionState, fd
 }
 
 export async function rotatePostbackSecretAction(id: string): Promise<ActionState & { secret?: string }> {
-  const staff = await requireStaff("admin:content:manage");
+  const staff = await requireStaff("admin:partners:manage");
   try {
     const secret = await rotatePostbackSecret(staff, id);
     return { ok: true, message: "New secret created. Copy it now; it won't be shown again.", secret };
@@ -40,7 +40,7 @@ export async function rotatePostbackSecretAction(id: string): Promise<ActionStat
 }
 
 export async function saveManualConversionAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
-  const staff = await requireStaff("admin:content:manage");
+  const staff = await requireStaff("admin:partners:manage");
   try {
     await saveManualConversion(staff, formObject(fd) as never);
     revalidatePath("/admin/partners/conversions");

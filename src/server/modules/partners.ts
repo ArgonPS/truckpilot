@@ -111,7 +111,7 @@ export async function recordPostback(raw: Record<string, unknown>) {
 // ── Admin ──
 
 export async function listPartnersForAdmin(staff: StaffContext) {
-  assertStaffPermission(staff, "admin:content:manage");
+  assertStaffPermission(staff, "admin:partners:manage");
   const since = new Date(Date.now() - 30 * 86_400_000);
   const [partners, clicks, conv] = await Promise.all([
     db.affiliatePartner.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
@@ -156,7 +156,7 @@ function checkPublishable(d: z.infer<typeof partnerSchema>, legalReviewedAt: Dat
 }
 
 export async function savePartner(staff: StaffContext, id: string | null, input: z.input<typeof partnerSchema>) {
-  assertStaffPermission(staff, "admin:content:manage");
+  assertStaffPermission(staff, "admin:partners:manage");
   const data = partnerSchema.parse(input);
   const existing = id ? await db.affiliatePartner.findUnique({ where: { id } }) : null;
   if (id && !existing) throw new NotFoundError("Partner");
@@ -171,7 +171,7 @@ export async function savePartner(staff: StaffContext, id: string | null, input:
 }
 
 export async function recordLegalReview(staff: StaffContext, id: string, reviewer: string) {
-  assertStaffPermission(staff, "admin:content:manage");
+  assertStaffPermission(staff, "admin:partners:manage");
   const name = z.string().trim().min(3, "Enter the reviewer's name").max(120).parse(reviewer);
   await db.$transaction(async (tx) => {
     await tx.affiliatePartner.update({ where: { id }, data: { legalReviewedAt: new Date(), legalReviewedBy: name } });
@@ -181,7 +181,7 @@ export async function recordLegalReview(staff: StaffContext, id: string, reviewe
 
 /** Returns a new postback secret once; only its hash is stored. */
 export async function rotatePostbackSecret(staff: StaffContext, id: string) {
-  assertStaffPermission(staff, "admin:content:manage");
+  assertStaffPermission(staff, "admin:partners:manage");
   const secret = randomBytes(24).toString("base64url");
   await db.$transaction(async (tx) => {
     await tx.affiliatePartner.update({ where: { id }, data: { postbackSecretHash: hashSecret(secret) } });
@@ -191,7 +191,7 @@ export async function rotatePostbackSecret(staff: StaffContext, id: string) {
 }
 
 export async function listConversions(staff: StaffContext, partnerId?: string) {
-  assertStaffPermission(staff, "admin:content:manage");
+  assertStaffPermission(staff, "admin:partners:manage");
   return db.affiliateConversion.findMany({ where: partnerId ? { partnerId } : {}, include: { partner: { select: { name: true } }, organization: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 200 });
 }
 
@@ -205,7 +205,7 @@ export const manualConversionSchema = z.object({
 
 /** For partners that report by statement instead of postback. */
 export async function saveManualConversion(staff: StaffContext, input: z.input<typeof manualConversionSchema>) {
-  assertStaffPermission(staff, "admin:content:manage");
+  assertStaffPermission(staff, "admin:partners:manage");
   const d = manualConversionSchema.parse(input);
   return db.$transaction(async (tx) => {
     const c = await tx.affiliateConversion.upsert({

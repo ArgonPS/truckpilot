@@ -14,7 +14,7 @@ import { formatCents } from "@/lib/format";
 export const metadata: Metadata = { title: "Partners" };
 
 export default async function AdminPartnersPage() {
-  const staff = await requireStaff("admin:content:manage");
+  const staff = await requireStaff("admin:partners:manage");
   const partners = await listPartnersForAdmin(staff);
   return (
     <>
