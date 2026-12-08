@@ -8,6 +8,10 @@ import { TICKET_STATUS } from "@/lib/ticket-status";
 import { brand } from "@/config/brand";
 import { PageHeader } from "@/components/app/page-header";
 import { NewTicketForm } from "@/components/support/support-forms";
+import { AssistantForm } from "@/components/help/help-forms";
+import { getEntitlements } from "@/server/modules/billing";
+import { aiEnabled } from "@/server/providers/ai";
+import { getSetting } from "@/server/settings";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -15,10 +19,17 @@ export const metadata: Metadata = { title: "Help & Support" };
 
 export default async function HelpPage() {
   const ctx = await requireOrgContext("support:use");
-  const tickets = await listTickets(ctx);
+  const [tickets, ent, assistant] = await Promise.all([listTickets(ctx), getEntitlements(ctx.organizationId), getSetting("support.assistant")]);
+  const showAssistant = assistant.enabled && aiEnabled() && ent.features.has("feature.ai_support");
   return (
     <>
-      <PageHeader title="Help & Support" description="Questions about using TruckPilot Pro, your account or billing. We reply by email and here." />
+      <PageHeader title="Help & Support" description="Search the help center, ask the assistant, or contact our team about the software, your account or billing." />
+      {showAssistant && (
+        <Card className="mb-4">
+          <CardHeader><CardTitle>Help assistant</CardTitle><CardDescription>Instant answers from the <Link href="/help-center" className="text-accent underline">help center</Link>.</CardDescription></CardHeader>
+          <CardContent><AssistantForm /></CardContent>
+        </Card>
+      )}
       <div className="grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <CardHeader>
@@ -44,13 +55,14 @@ export default async function HelpPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><LifeBuoyIcon className="size-4 text-accent" /> Contact support</CardTitle>
-              <CardDescription>We usually reply within one business day. We help with the software; we can&apos;t give legal advice or file with agencies for you.</CardDescription>
+              <CardDescription>We reply by email. We help with the software; we can&apos;t give legal advice or file with agencies for you.</CardDescription>
             </CardHeader>
             <CardContent><NewTicketForm categories={Object.entries(TICKET_CATEGORIES)} /></CardContent>
           </Card>
           <Card>
             <CardHeader><CardTitle>Self-help</CardTitle></CardHeader>
             <CardContent className="grid gap-2 text-sm">
+              <Link href="/help-center" className="text-accent underline">Help center</Link>
               <Link href="/faq" className="text-accent underline">Frequently asked questions</Link>
               <Link href="/resources" className="text-accent underline">Guides and resources</Link>
               <a href="https://www.fmcsa.dot.gov/" target="_blank" rel="noopener noreferrer" className="text-accent underline">FMCSA (official site)</a>

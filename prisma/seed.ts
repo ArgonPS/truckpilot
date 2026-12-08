@@ -16,6 +16,7 @@ import { DEFAULT_EMAIL_TEMPLATES } from "../src/server/notifications/default-tem
 import { COURSES } from "./seed-data/courses";
 import { ACADEMY_COURSES } from "./seed-data/academy";
 import { DOCUMENT_TEMPLATES } from "./seed-data/templates";
+import { KNOWLEDGE_ARTICLES } from "./seed-data/knowledge";
 import { FEATURE_CATALOG } from "../src/config/features";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
@@ -149,11 +150,19 @@ async function seedContent() {
   }
   await seedAcademy();
   await seedTemplates();
+  await seedKnowledge();
   await db.systemSetting.upsert({ where: { key: "payments.live_mode_enabled" }, update: {}, create: { key: "payments.live_mode_enabled", value: false, description: "Second gate (with PAYMENTS_LIVE_MODE env) before any live charge." } });
   await db.systemSetting.upsert({ where: { key: "reminders.default_days" }, update: {}, create: { key: "reminders.default_days", value: [90, 60, 30, 14, 7, 1, 0, -1], description: "Default reminder schedule (days before due; negative = after)." } });
 }
 
 /** Starter academy content. Fills a course only while it has no modules, so admin edits are kept. */
+/** Product help articles, seeded once (admin edits are kept). */
+async function seedKnowledge() {
+  for (const a of KNOWLEDGE_ARTICLES) {
+    await db.knowledgeArticle.upsert({ where: { slug: a.slug }, update: {}, create: { ...a, kind: "PRODUCT", status: "PUBLISHED" } });
+  }
+}
+
 /** Seeds generic templates once; later edits in the admin are never overwritten. */
 async function seedTemplates() {
   for (const t of DOCUMENT_TEMPLATES) {

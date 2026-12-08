@@ -197,6 +197,16 @@ export const SETTINGS = {
     }),
     default: { purgeLapsedAccounts: true, deletionGraceDays: 30, deletedDocumentDays: 30, noticeDaysBefore: [30, 7] },
   },
+  "support.assistant": {
+    label: "Help assistant",
+    description: "AI help assistant that answers only from published product articles and verified regulatory articles. Needs AI_PROVIDER configured.",
+    schema: z.object({
+      enabled: z.boolean(),
+      dailyLimitPerOrg: z.number().int().min(0).max(1000),
+      maxArticles: z.number().int().min(1).max(10),
+    }),
+    default: { enabled: true, dailyLimitPerOrg: 30, maxArticles: 5 },
+  },
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS;
