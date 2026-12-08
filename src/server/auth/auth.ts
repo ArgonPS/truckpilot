@@ -6,7 +6,7 @@ import { twoFactor } from "better-auth/plugins";
 import { APIError } from "better-auth/api";
 import { brand } from "@/config/brand";
 import { db } from "@/server/db/client";
-import { getEmailProvider } from "@/server/providers/email";
+import { sendTemplatedEmail } from "@/server/notifications/email";
 
 const isProd = process.env.NODE_ENV === "production";
 
@@ -42,11 +42,7 @@ export const auth = betterAuth({
     revokeSessionsOnPasswordReset: true,
     resetPasswordTokenExpiresIn: 60 * 30,
     sendResetPassword: async ({ user, url }) => {
-      await getEmailProvider().send({
-        to: user.email,
-        subject: `Reset your ${brand.name} password`,
-        text: `Hi ${user.name},\n\nUse this link to reset your password. It expires in 30 minutes.\n\n${url}\n\nIf you did not request this, you can ignore this email.`,
-      });
+      await sendTemplatedEmail("password_reset", user.email, { name: user.name, url }, { allowExternalLinks: true });
     },
   },
   emailVerification: {
@@ -55,11 +51,14 @@ export const auth = betterAuth({
     autoSignInAfterVerification: true,
     expiresIn: 60 * 60 * 24,
     sendVerificationEmail: async ({ user, url }) => {
-      await getEmailProvider().send({
-        to: user.email,
-        subject: `Verify your email for ${brand.name}`,
-        text: `Hi ${user.name},\n\nPlease confirm your email address to activate your account:\n\n${url}\n\nThis link expires in 24 hours.`,
-      });
+      await sendTemplatedEmail("verify_email", user.email, { name: user.name, url }, { allowExternalLinks: true });
+    },
+    afterEmailVerification: async (user) => {
+      try {
+        await sendTemplatedEmail("welcome", user.email, { name: user.name, dashboardUrl: `${brand.url}/app` });
+      } catch {
+        /* a welcome email must never block verification */
+      }
     },
   },
   rateLimit: {

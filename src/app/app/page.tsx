@@ -10,6 +10,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TASK_STATUS_LABEL, TASK_STATUS_VARIANT } from "@/lib/task-status";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { db } from "@/server/db/client";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -20,7 +23,12 @@ const ACTION_LABELS: Record<string, string> = {
 
 export default async function OverviewPage() {
   const ctx = await requireOrgContext();
-  const [o, announcements] = await Promise.all([getOrganizationOverview(ctx), listActiveAnnouncements()]);
+  const [o, announcements, latestAssessment, usdotConflict] = await Promise.all([
+    getOrganizationOverview(ctx),
+    listActiveAnnouncements(),
+    db.complianceAssessment.findFirst({ where: { organizationId: ctx.organizationId }, orderBy: { createdAt: "desc" }, select: { id: true, suggestedPlanKey: true, createdAt: true } }),
+    db.auditLog.findFirst({ where: { organizationId: ctx.organizationId, action: "org.usdot_already_claimed" }, select: { id: true } }),
+  ]);
   const readiness = computeReadiness(o.taskStatuses);
   const authority = o.org.carrierProfile?.operatingAuthorityStatus;
 
@@ -38,6 +46,23 @@ export default async function OverviewPage() {
         }
       />
 
+      {!o.subscription && ctx.permissions.has("billing:read") && (
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-accent bg-card p-5 sm:flex-row sm:items-center sm:justify-between" data-testid="choose-plan-banner">
+          <div>
+            <p className="font-semibold text-primary">Finish setting up: choose your plan</p>
+            <p className="text-sm text-muted-foreground">Your dashboard features turn on once your subscription payment is confirmed.</p>
+          </div>
+          <Button variant="accent" asChild><Link href={`/app/billing${latestAssessment?.suggestedPlanKey ? `?plan=${latestAssessment.suggestedPlanKey}` : ""}`}>View plans</Link></Button>
+        </div>
+      )}
+      {usdotConflict && !o.org.usdotNumber && (
+        <div className="mb-4 rounded-xl border border-warning/40 bg-warning-soft p-4 text-sm" role="status">
+          The USDOT number you entered is already linked to another TruckPilot account, so we didn&apos;t add it to yours. <Link href="/contact?topic=usdot-ownership" className="underline">Contact support</Link> to verify ownership.
+        </div>
+      )}
+      {latestAssessment && (
+        <p className="mb-4 text-sm"><Link href={`/assessment/results/${latestAssessment.id}`} className="text-accent underline">View your preliminary assessment</Link> from {formatDate(latestAssessment.createdAt, { dateStyle: "medium" })}.</p>
+      )}
       {announcements.map((a) => (
         <div key={a.id} className="mb-4 flex gap-3 rounded-xl border border-accent/30 bg-accent-soft p-4 text-sm">
           <MegaphoneIcon className="size-5 shrink-0 text-accent" aria-hidden />

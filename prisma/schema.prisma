@@ -601,6 +601,16 @@ model OnboardingResponse {
   answers        Json
   step           String        @default("questionnaire")
   completedAt    DateTime?     @map("completed_at")
+  userId         String?       @map("user_id") @db.Uuid
+  visitorKey     String?       @map("visitor_key")
+  carrierSnapshotId String?    @map("carrier_snapshot_id") @db.Uuid
+  carrierConfirmedAt DateTime? @map("carrier_confirmed_at")
+  // Abandoned-onboarding recovery: only with explicit consent.
+  recoveryEmail     String?    @map("recovery_email")
+  recoveryConsentAt DateTime?  @map("recovery_consent_at")
+  recoveryTokenHash String?    @unique @map("recovery_token_hash")
+  recoveryEmailSentAt DateTime? @map("recovery_email_sent_at")
+  lastActivityAt DateTime      @default(now()) @map("last_activity_at")
   createdAt      DateTime      @default(now()) @map("created_at")
   updatedAt      DateTime      @updatedAt @map("updated_at")
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
@@ -608,6 +618,7 @@ model OnboardingResponse {
 
   @@index([sessionKey])
   @@index([organizationId])
+  @@index([completedAt, lastActivityAt])
   @@map("onboarding_responses")
 }
 
@@ -1214,6 +1225,11 @@ model Subscription {
   extraVehicles        Int                @default(0) @map("extra_vehicles")
   extraDrivers         Int                @default(0) @map("extra_drivers")
   stripeSubscriptionId String?            @unique @map("stripe_subscription_id")
+  stripeCheckoutSessionId String?         @unique @map("stripe_checkout_session_id")
+  stripePriceId        String?            @map("stripe_price_id")
+  livemode             Boolean            @default(false)
+  lastPaymentFailedAt  DateTime?          @map("last_payment_failed_at")
+  activatedAt          DateTime?          @map("activated_at")
   currentPeriodStart   DateTime?          @map("current_period_start")
   currentPeriodEnd     DateTime?          @map("current_period_end")
   cancelAtPeriodEnd    Boolean            @default(false) @map("cancel_at_period_end")
@@ -1223,6 +1239,7 @@ model Subscription {
   updatedAt            DateTime           @updatedAt @map("updated_at")
   organization         Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   plan                 SubscriptionPlan   @relation(fields: [planId], references: [id])
+  invoices             Invoice[]
 
   @@index([organizationId, status])
   @@map("subscriptions")
@@ -1237,6 +1254,9 @@ model PaymentTransaction {
   amountCents           Int           @map("amount_cents")
   currency              String        @default("usd")
   stripePaymentIntentId String?       @unique @map("stripe_payment_intent_id")
+  stripeInvoiceId       String?       @unique @map("stripe_invoice_id")
+  refundedCents         Int           @default(0) @map("refunded_cents")
+  livemode              Boolean       @default(false)
   stripeChargeId        String?       @map("stripe_charge_id")
   invoiceId             String?       @map("invoice_id") @db.Uuid
   serviceOrderId        String?       @map("service_order_id") @db.Uuid
@@ -1278,6 +1298,9 @@ model Invoice {
   id               String        @id @default(uuid()) @db.Uuid
   organizationId   String        @map("organization_id") @db.Uuid
   stripeInvoiceId  String?       @unique @map("stripe_invoice_id")
+  subscriptionId   String?       @map("subscription_id") @db.Uuid
+  billingReason    String?       @map("billing_reason")
+  livemode         Boolean       @default(false)
   number           String?
   status           InvoiceStatus @default(OPEN)
   subtotalCents    Int           @map("subtotal_cents")
@@ -1291,6 +1314,7 @@ model Invoice {
   createdAt        DateTime      @default(now()) @map("created_at")
   updatedAt        DateTime      @updatedAt @map("updated_at")
   organization     Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  subscription     Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   transactions     PaymentTransaction[]
 
   @@index([organizationId, issuedAt])
@@ -1587,6 +1611,7 @@ model MarketingAttribution {
   organizationId String?       @map("organization_id") @db.Uuid
   serviceOrderId String?       @map("service_order_id") @db.Uuid
   visitorKey     String        @map("visitor_key")
+  userId         String?       @map("user_id") @db.Uuid
   touch          String // first | last
   utmSource      String?       @map("utm_source")
   utmMedium      String?       @map("utm_medium")
@@ -1752,4 +1777,114 @@ model Job {
 
   @@index([status, runAt])
   @@map("jobs")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Phase 2: carrier census, lookup telemetry, funnel analytics
+// ─────────────────────────────────────────────────────────────
+
+enum DatasetImportStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+/// Local copy of the public FMCSA Company Census (data.transportation.gov az4n-8mr2).
+/// Personal fields (officer names, email, phone, cell, fax) are deliberately NOT imported.
+model CarrierRecord {
+  usdotNumber        String    @id @map("usdot_number")
+  legalName          String?   @map("legal_name")
+  dbaName            String?   @map("dba_name")
+  mcNumbers          String[]  @default([]) @map("mc_numbers") // e.g. ["MC721535"]
+  statusCode         String?   @map("status_code") // A active, I inactive (census)
+  carrierOperation   String?   @map("carrier_operation") // A interstate, B intrastate hazmat, C intrastate non-hazmat
+  classification     String?   // census classdef, e.g. "AUTHORIZED FOR HIRE;PRIVATE PROPERTY"
+  phyStreet          String?   @map("phy_street")
+  phyCity            String?   @map("phy_city")
+  phyState           String?   @map("phy_state")
+  phyZip             String?   @map("phy_zip")
+  phyCountry         String?   @map("phy_country")
+  mailCity           String?   @map("mail_city")
+  mailState          String?   @map("mail_state")
+  mailZip            String?   @map("mail_zip")
+  mailCountry        String?   @map("mail_country")
+  powerUnits         Int?      @map("power_units")
+  trucks             Int?
+  totalDrivers       Int?      @map("total_drivers")
+  totalCdl           Int?      @map("total_cdl")
+  hazmat             Boolean?
+  cargo              String[]  @default([])
+  mcs150Date         DateTime? @map("mcs150_date") @db.Date
+  mcs150Mileage      Int?      @map("mcs150_mileage")
+  mcs150MileageYear  Int?      @map("mcs150_mileage_year")
+  addDate            DateTime? @map("add_date") @db.Date
+  safetyRating       String?   @map("safety_rating")
+  safetyRatingDate   DateTime? @map("safety_rating_date") @db.Date
+  importId           String    @map("import_id") @db.Uuid
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@index([mcNumbers], type: Gin)
+  @@index([legalName])
+  @@map("carrier_records")
+}
+
+model CarrierDatasetImport {
+  id                 String              @id @default(uuid()) @db.Uuid
+  source             String // e.g. "fmcsa_company_census"
+  datasetId          String              @map("dataset_id") // az4n-8mr2
+  mode               String // full | incremental
+  status             DatasetImportStatus @default(RUNNING)
+  fileName           String?             @map("file_name")
+  fileSha256         String?             @map("file_sha256")
+  sourcePublishedAt  DateTime?           @map("source_published_at")
+  rowsRead           Int                 @default(0) @map("rows_read")
+  rowsApplied        Int                 @default(0) @map("rows_applied")
+  rowsRejected       Int                 @default(0) @map("rows_rejected")
+  rowsRemoved        Int                 @default(0) @map("rows_removed")
+  error              String?
+  isCurrent          Boolean             @default(false) @map("is_current")
+  startedAt          DateTime            @default(now()) @map("started_at")
+  finishedAt         DateTime?           @map("finished_at")
+
+  @@index([status, startedAt])
+  @@map("carrier_dataset_imports")
+}
+
+model CarrierLookupLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  usdotNumber String?  @map("usdot_number")
+  provider    String
+  outcome     String // found | not_found | unavailable | skipped
+  reason      String?
+  cacheHit    Boolean  @default(false) @map("cache_hit")
+  latencyMs   Int      @map("latency_ms")
+  isTestData  Boolean  @default(false) @map("is_test_data")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([provider, createdAt])
+  @@map("carrier_lookup_logs")
+}
+
+/// First-party funnel and conversion events. No PII in properties.
+model FunnelEvent {
+  id             String   @id @default(uuid()) @db.Uuid
+  name           String // assessment_started, assessment_completed, registration, checkout_initiated, first_payment, renewal, one_time_purchase, refund, cancellation, payment_failed
+  dedupeKey      String?  @unique @map("dedupe_key")
+  visitorKey     String?  @map("visitor_key")
+  sessionKey     String?  @map("session_key")
+  userId         String?  @map("user_id") @db.Uuid
+  organizationId String?  @map("organization_id") @db.Uuid
+  valueCents     Int?     @map("value_cents")
+  currency       String?
+  livemode       Boolean  @default(false)
+  properties     Json     @default("{}")
+  // Set once the browser has been handed this conversion (ad-platform dedupe).
+  clientReportedAt DateTime? @map("client_reported_at")
+  occurredAt     DateTime @default(now()) @map("occurred_at")
+
+  @@index([name, occurredAt])
+  @@index([organizationId])
+  @@index([visitorKey])
+  @@map("funnel_events")
 }

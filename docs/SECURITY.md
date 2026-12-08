@@ -48,9 +48,11 @@ status. **Status key:** ✅ implemented · 🟡 partial · ⏳ planned (phase).
 ## Payments
 | Control | Status | Notes |
 |---|---|---|
-| Hosted checkout; no card/bank data touches our servers | ⏳ Phase 2 | Stripe Checkout / Billing Portal |
-| Webhook signature verification + idempotency | ⏳ Phase 2 (table ✅) | `webhook_events` unique key |
-| Live charges disabled by default | ✅ | `PAYMENTS_PROVIDER=disabled`; live mode needs env + admin toggle |
+| Hosted checkout; no card/bank data touches our servers | ✅ | Stripe Checkout / Billing Portal |
+| Webhook signature verification + idempotency | ✅ | Raw-body signature check; `webhook_events` unique key; minimal payload stored |
+| Paid access only after confirmed payment | ✅ | Entitlements from webhook-synced subscription status |
+| Live charges disabled by default | ✅ | Live key refused unless `STRIPE_LIVE_PAYMENTS_ENABLED=true` + admin toggle; live events ignored |
+| Refunds | ✅ | Staff permission `admin:billing:refund`, audited, idempotency key |
 | Consent and payment authorization records | ✅ schema | `consent_records`, `payment_authorizations` |
 
 ## Secrets, logging, ops
@@ -62,6 +64,7 @@ status. **Status key:** ✅ implemented · 🟡 partial · ⏳ planned (phase).
 - Data export & deletion: owner-initiated export (Phase 3) and deletion → anonymize PII, keep financial ledger as legally required.
 
 ## Advertising data boundaries
-Only non-sensitive conversion events (event name, value, order id, hashed email when consented)
-are sent to ad platforms. Never driver data, documents, compliance findings or financial details.
+Only non-sensitive conversion events (event name, plan, value, transaction id) are sent to ad
+platforms, and tags load only after consent (Consent Mode v2 defaults to denied). No email or other
+personal identifiers are sent. Never driver data, documents, compliance findings or financial details.
 GCLID stored only when ad-measurement consent is present.

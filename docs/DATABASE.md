@@ -60,6 +60,18 @@ fleet manager to assigned records; empty means all records in the organization.
 **Sensitive data minimisation.** No SSN columns exist. Drivers store license class/jurisdiction/
 expiry and medical certificate expiry only; the documents themselves live in private storage.
 
+## Phase 2 tables
+
+- `carrier_records`: local census copy keyed by USDOT (no personal columns); `carrier_dataset_imports`
+  records each import (status, counts, file hash); a failed import leaves the previous data in place.
+- `carrier_lookup_logs`: one row per provider attempt (outcome, latency) for health metrics.
+- `funnel_events`: assessment → registration → checkout → payment → refund/cancellation, unique `dedupe_key`.
+- `onboarding_responses` gains session/visitor keys, confirmed carrier snapshot, recovery consent and token hash.
+- Billing: `subscriptions.stripe_checkout_session_id`, `invoices.subscription_id`,
+  `payment_transactions.refunded_cents`, `livemode` flags.
+- Constraints: one live (ACTIVE/TRIALING/PAST_DUE) subscription per organization; one live
+  organization per USDOT number; refunded amount between 0 and the payment amount.
+
 ## Commands
 
 ```bash

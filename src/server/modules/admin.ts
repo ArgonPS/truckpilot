@@ -136,6 +136,8 @@ export const planUpdateSchema = z.object({
   isPurchasable: z.boolean(),
   isVisible: z.boolean(),
   highlight: z.boolean(),
+  stripeMonthlyPriceId: z.string().trim().regex(/^price_[A-Za-z0-9]+$/, "Stripe price IDs start with price_").nullable().optional(),
+  stripeAnnualPriceId: z.string().trim().regex(/^price_[A-Za-z0-9]+$/, "Stripe price IDs start with price_").nullable().optional(),
 });
 export type PlanUpdateInput = z.infer<typeof planUpdateSchema>;
 

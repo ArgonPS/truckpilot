@@ -172,3 +172,8 @@ export async function getRequestMeta() {
     userAgent: h.get("user-agent"),
   };
 }
+
+/** Throws (rather than rendering 403) when a staff context lacks a permission. For domain services. */
+export function assertStaffPermission(staff: StaffContext, permission: PlatformPermission) {
+  if (!staff.permissions.has(permission)) throw new AuthorizationError();
+}
