@@ -1,0 +1,9 @@
+---
+description: TruckPilot Pro project rules
+alwaysApply: true
+---
+Before changing code, read docs/HANDOFF.md (how the app works, setup, current status) and follow
+CLAUDE.md and AGENTS.md: they are the project rules (authorization on every page/action, audit logs,
+no hardcoded business or legal config, honesty rules, safety gates, Next.js 16 and Prisma 7 specifics).
+Run `pnpm lint && pnpm typecheck && pnpm test` before committing. Never commit secrets, never enable
+live payments or activate compliance rules without the owner's explicit approval.
