@@ -1,0 +1,63 @@
+# TEMPLATE ONLY. Not active: it lives outside .github/workflows on purpose.
+# Copy to .github/workflows/deploy.yml only after the owner approves the AWS infrastructure.
+# Requires: a GitHub "production" environment with required reviewers, an IAM role trusted for this
+# repository through GitHub OIDC, an ECR repository, an ECS cluster/service and task definitions.
+# No AWS keys are stored in GitHub; the role is assumed per run.
+name: Deploy (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Git ref to deploy (must have passed CI)"
+        required: true
+        default: main
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  ECR_REPOSITORY: truckpilot-web          # placeholder
+  ECS_CLUSTER: truckpilot                  # placeholder
+  ECS_SERVICE: truckpilot-web              # placeholder
+  WEB_TASK_FAMILY: truckpilot-web          # placeholder
+  TASKS_TASK_FAMILY: truckpilot-tasks      # placeholder
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production                # manual approval gate
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.ref }}" }
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push images
+        run: |
+          SHA=$(git rev-parse --short HEAD)
+          REG=${{ steps.ecr.outputs.registry }}
+          docker build --target runner -t $REG/$ECR_REPOSITORY:$SHA .
+          docker build --target tasks  -t $REG/$ECR_REPOSITORY:tasks-$SHA .
+          docker push $REG/$ECR_REPOSITORY:$SHA
+          docker push $REG/$ECR_REPOSITORY:tasks-$SHA
+          echo "SHA=$SHA" >> $GITHUB_ENV
+      - name: Run database migrations (one-off task)
+        run: |
+          # Register a tasks revision with the new image, then:
+          # aws ecs run-task --cluster $ECS_CLUSTER --task-definition $TASKS_TASK_FAMILY \
+          #   --launch-type FARGATE --network-configuration "awsvpcConfiguration={subnets=[...],securityGroups=[...]}"
+          # aws ecs wait tasks-stopped ... and fail the job if the exit code is not 0.
+          echo "Fill in subnets/security groups after the infrastructure exists."
+      - name: Deploy web service (rolling, circuit breaker on)
+        run: |
+          # Render the task definition with image $SHA and APP_RELEASE=$SHA, register it, then:
+          # aws ecs update-service --cluster $ECS_CLUSTER --service $ECS_SERVICE --task-definition <new-arn>
+          # aws ecs wait services-stable --cluster $ECS_CLUSTER --services $ECS_SERVICE
+          echo "Fill in after the infrastructure exists."
+      - name: Smoke test
+        run: curl -fsS "${{ vars.APP_URL }}/api/health"

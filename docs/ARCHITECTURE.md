@@ -103,12 +103,12 @@ Rules:
 | FMCSA QCMobile API | Authority, insurance, safety fields | ✅ adapter Phase 2 | FMCSA webKey |
 | data.transportation.gov (Socrata) | Live census fallback | ✅ adapter Phase 2 | App token (optional) |
 | Stripe | Hosted Checkout, subscriptions, invoices, refunds, webhooks | ✅ adapter Phase 2 (test mode) | Test keys, price IDs, webhook secret |
-| Amazon SES | Transactional email | Console provider in dev | Verified domain, production access |
-| Amazon S3 | Private document storage | Local disk provider in dev | Bucket, KMS key, IAM role |
-| Malware scanning | Upload scanning | Interface, Phase 3 (ClamAV or GuardDuty Malware Protection for S3) | Infra |
+| Amazon SES | Transactional email | ✅ Phase 3 SESv2 adapter (`EMAIL_PROVIDER=ses`); console in dev | Verified domain, production access |
+| Amazon S3 | Private document storage | ✅ Phase 3 S3 adapter (SSE-KMS, presigned GET); local disk in dev | Bucket, KMS key, IAM role |
+| Malware scanning | Upload scanning | ✅ Phase 3: dev (EICAR), ClamAV (clamd TCP), GuardDuty tag reader | Infra |
 | Google Ads / GA4 / GTM | Conversion tracking | Consent-gated loader, Phase 2 | Container/measurement IDs |
 | SMS (optional) | Reminders | Phase 6 | Provider + A2P 10DLC registration |
-| Error monitoring | Sentry or equivalent | Structured logger now; Phase 2 hook | DSN |
+| Error monitoring | Sentry or equivalent | ✅ Phase 3 `reportError` + `onRequestError` (JSON logs, optional Sentry) | DSN (optional) |
 
 ## 6. Background jobs
 
@@ -137,3 +137,31 @@ the admin setting `payments.live_mode_enabled`; both default off. See DEPLOYMENT
 - **Billing** (`billing.ts`, `stripe-webhooks.ts`): Checkout creates an INCOMPLETE subscription and a
   payment authorization record; only verified webhooks activate it. Entitlements come from the plan
   and the subscription status (ACTIVE, TRIALING, PAST_DUE).
+
+## 9. Phase 3 building blocks
+
+- **Access model** (`billing.ts → getEntitlements`): features come from the plan; `access.canWrite`
+  is true only for ACTIVE/TRIALING subscriptions, PAST_DUE inside the admin-set grace, or a missed
+  renewal inside a short tolerance. Otherwise the account is read-only (data visible and downloadable
+  during the retention window) and `AccessBanner` explains why. Pages gate writes with
+  `permission && access.canWrite && feature`.
+- **Compliance engine** (`src/server/compliance`, `tasks.ts`): three task sources, each idempotent by
+  `source_ref`: `rule` (active, approved rule versions evaluated against `compliance_facts`; unknown
+  facts give `APPLICABILITY_UNKNOWN` and no task), `record` (expirations and due dates on drivers,
+  vehicles, inspections and documents) and `custom`. `syncOrganizationTasks` runs on every relevant
+  change and daily; recurring tasks roll forward on completion.
+- **Rules workflow** (`rules-admin.ts`, Admin → Rules): new version (draft) → submit for review →
+  approve (needs `admin:rules:approve`, records reviewer and notes) → activate/deactivate, all audited,
+  with a dry-run preview against any organization. Rules are global; nothing is active by default.
+- **Documents** (`documents.ts`, `providers/storage`, `providers/scanning`): upload through the app
+  (magic-byte sniffing, 25 MB), version record `PENDING` → scan → `CLEAN` or `QUARANTINED`; only clean
+  versions are downloadable, through 5-minute signed URLs. Tenant scope on every query.
+- **Reminders** (`reminders.ts`): daily job builds due/overdue digests per user from task deadlines
+  and the org's reminder schedule setting, honours notification preferences, dedupes per item/day.
+- **Support** (`support.ts`): tickets with customer/staff messages, internal notes hidden from
+  customers, email notifications both ways.
+- **Landing pages** (`src/content/ad-landing-pages.ts`, `/lp/[slug]`): copy is static, but pricing
+  comes from the DB (purchasable plans only) and feature lists come only from built features.
+- **Scope** (`scope.ts`): driver users see their own driver record; fleet managers may be limited to
+  specific drivers/vehicles. Id lookups are combined with the scope under `AND`, so a direct id
+  cannot escape it.

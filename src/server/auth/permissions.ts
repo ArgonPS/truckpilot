@@ -38,6 +38,7 @@ export const PLATFORM_PERMISSIONS = {
   "admin:services:manage": "Configure marketplace services",
   "admin:rules:read": "View compliance rules",
   "admin:rules:manage": "Create and version compliance rules",
+  "admin:rules:approve": "Record professional approval and activate or deactivate compliance rules",
   "admin:content:manage": "Manage courses, blog, FAQs, announcements and email templates",
   "admin:partners:manage": "Manage affiliate partners",
   "admin:support:manage": "Manage support tickets",

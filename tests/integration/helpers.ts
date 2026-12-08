@@ -26,3 +26,18 @@ export async function makeStaff(platformRole: "SUPPORT_AGENT" | "COMPLIANCE_SPEC
   const user = await makeUser({ platformRole });
   return { userId: user.id, name: user.name, platformRole, permissions: await loadStaffPermissions(platformRole) };
 }
+
+/** Gives an organization a paid, current subscription (synthetic; no payment provider involved). */
+export async function subscribe(organizationId: string, planKey: "starter" | "professional" = "professional", over: Partial<{ status: "ACTIVE" | "PAST_DUE" | "CANCELED"; lastPaymentFailedAt: Date; currentPeriodEnd: Date; canceledAt: Date }> = {}) {
+  const plan = await db.subscriptionPlan.findUniqueOrThrow({ where: { key: planKey } });
+  return db.subscription.create({
+    data: {
+      organizationId, planId: plan.id, status: over.status ?? "ACTIVE", unitPriceCents: plan.monthlyPriceCents, activatedAt: new Date(Date.now() - 20 * 86_400_000),
+      currentPeriodStart: new Date(Date.now() - 10 * 86_400_000), currentPeriodEnd: over.currentPeriodEnd ?? new Date(Date.now() + 20 * 86_400_000),
+      lastPaymentFailedAt: over.lastPaymentFailedAt, canceledAt: over.canceledAt,
+    },
+  });
+}
+
+export const daysFromToday = (n: number) => new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z").getTime() + n * 86_400_000;
+export const isoIn = (n: number) => new Date(daysFromToday(n)).toISOString().slice(0, 10);

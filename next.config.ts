@@ -9,6 +9,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Self-contained server bundle for the production container (see Dockerfile).
+  output: "standalone",
   // Cache Components is intentionally off for the MVP: most routes are
   // per-request, tenant-scoped reads. See docs/ARCHITECTURE.md.
   poweredByHeader: false,
@@ -24,7 +26,11 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // Document previews (same-origin PDF/image frames) are served from /api/files with SAMEORIGIN framing.
+    return [
+      { source: "/((?!api/files/).*)", headers: securityHeaders },
+      { source: "/api/files/:path*", headers: securityHeaders.filter((h) => h.key !== "X-Frame-Options") },
+    ];
   },
 };
 

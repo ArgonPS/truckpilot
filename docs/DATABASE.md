@@ -72,6 +72,20 @@ expiry and medical certificate expiry only; the documents themselves live in pri
 - Constraints: one live (ACTIVE/TRIALING/PAST_DUE) subscription per organization; one live
   organization per USDOT number; refunded amount between 0 and the payment amount.
 
+## Phase 3 changes (`20261208140000_phase3_core_saas`, additive only)
+
+- `compliance_tasks`: `source` (`rule` | `record` | `custom`, CHECK constraint), `source_ref` (dedupe key
+  for generated tasks), `recurrence` (JSON), `created_by_id`, `completed_by_id`, `completion_note`;
+  indexes on `(organization_id, driver_id)` and `(organization_id, vehicle_id)`.
+- `documents`: `description`, `dq_item_key` (links a file to a DQ checklist item); driver/vehicle
+  indexes and a `lower(title)` search index. `document_versions`: `scanner`, `scan_detail`.
+- `drivers`: `cdl_required`, `last_mvr_review_on`, `last_clearinghouse_query_on`, `notes`.
+- `vehicles`: `gvwr_pounds`, `ifta_qualified`, `irp_apportioned`, `notes`.
+- `organizations.compliance_facts` (+ `_updated_at`): the operation profile answers that drive rule
+  applicability; missing facts mean "unknown", never "violation".
+- `subscriptions.last_stripe_event_at`: newest applied Stripe event, so older events delivered late
+  cannot roll the subscription back.
+
 ## Commands
 
 ```bash
