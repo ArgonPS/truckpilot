@@ -40,7 +40,7 @@ has been done on the owner's behalf: no infrastructure purchased, nothing deploy
 - [ ] Review plan feature bullets in Admin → Plans: remove items not yet built (academy, audit prep,
   templates, monitoring) or mark them "coming soon"
 - [ ] Review the 7 ad landing pages and set Ads final URLs to `/lp/<slug>`
-- [ ] Managed plan and professional services stay unavailable until staff and partners are in place
+- [x] Managed plan removed and services catalogue disabled (self-service model, Phase 4)
 
 ## 5. Go-live decisions (Owner, explicit authorization each)
 - [ ] Deploy to production

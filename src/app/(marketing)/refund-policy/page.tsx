@@ -15,12 +15,8 @@ export default function RefundPolicyPage() {
       </ul>
       <h2>Subscription refunds</h2>
       <p>Subscription fees for a billing period that has started are generally non-refundable, except where required by law or where we determine a refund is appropriate (for example, a billing error). [Specific terms to be confirmed by counsel.]</p>
-      <h2>One-time services</h2>
-      <ul>
-        <li>Each service lists its own refund terms before purchase.</li>
-        <li>Services cancelled before work begins are fully refunded.</li>
-        <li>Government fees paid on your behalf follow the policies of the relevant agency or program.</li>
-      </ul>
+      <h2>Extra vehicles and drivers</h2>
+      <p>If your plan bills extra vehicles or drivers per unit, adding or archiving them changes your subscription. Our payment processor prorates the difference on your next invoice.</p>
       <h2>How refunds are issued</h2>
       <p>Approved refunds are returned to the original payment method through our payment processor. Processing times depend on your bank.</p>
       <h2>Questions</h2>
