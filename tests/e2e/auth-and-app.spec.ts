@@ -27,7 +27,9 @@ test.describe("registration and onboarding", () => {
     await page.goto(link);
     await page.goto("/app");
     await expect(page.getByRole("heading", { level: 1, name: "E2E Hauling LLC" })).toBeVisible();
-    await expect(page.getByText("USDOT 1000002")).toBeVisible();
+    // On a fresh database the USDOT number is attached; if an earlier run already claimed it, the
+    // ownership-conflict notice is shown instead (one live organization per USDOT number).
+    await expect(page.getByText(/USDOT 1000002|already linked to another TruckPilot account/).first()).toBeVisible();
   });
 });
 
@@ -78,7 +80,7 @@ test.describe("staff console", () => {
   test("support agent sees customers but not plan management", async ({ page }) => {
     await login(page, "support@example.com");
     await page.goto("/admin/customers");
-    await expect(page.getByRole("link", { name: "Example Freight Lines LLC" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Example Freight Lines LLC" }).first()).toBeVisible();
     const res = await page.goto("/admin/plans");
     expect(res?.status()).toBe(403);
   });

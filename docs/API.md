@@ -35,7 +35,12 @@ lookup needs them. All JSON errors use `{ "error": { "code": string, "message": 
 ### Staff console — `src/app/admin` (requires platform role; super admin requires MFA)
 `/admin` analytics overview · `/admin/customers`, `/admin/customers/[id]` · `/admin/plans` ·
 `/admin/services` · `/admin/rules` · `/admin/content` (courses, blog, FAQs, announcements) ·
-`/admin/partners` · `/admin/support` · `/admin/staff` · `/admin/audit-log` · `/admin/settings`
+`/admin/partners` · `/admin/support` · `/admin/staff` · `/admin/audit-log` · `/admin/settings` ·
+`/admin/funnel` (funnel + attribution) · `/admin/providers` (carrier provider health, imports) ·
+`/admin/payments` (payments, refunds) · `/admin/email-templates`
+
+The questionnaire, carrier confirmation, assessment submission, checkout, portal, plan change,
+cancel/resume and refunds are Server Actions (`src/server/actions/onboarding.ts`, `billing.ts`).
 
 ## REST endpoints
 
@@ -44,14 +49,16 @@ lookup needs them. All JSON errors use `{ "error": { "code": string, "message": 
 | `GET /api/health` | none | Liveness + DB check |
 | `ALL /api/auth/*` | — | Better Auth handler (sign-up, sign-in, verify, reset, 2FA, sessions) |
 | `GET /api/carriers/lookup?usdot=` | none, rate-limited | Normalized carrier record with `source`, `retrievedAt`, `isTestData` |
-| `POST /api/onboarding` | none (funnel cookie) | Save questionnaire progress |
-| `POST /api/assessments` | none (funnel cookie) | Generate preliminary assessment |
+| `GET /assessment/resume?token=` | signed token | Resume an unfinished assessment from the recovery email |
+| `POST /api/consent` | none, rate-limited | Store cookie choice (`tp_consent`) and a consent record |
+| `GET /api/tracking-config` | none | GTM/GA4/Ads IDs from admin settings (loaded only after consent) |
+| `POST /api/cron/reconcile-billing` | `CRON_SECRET` bearer | Re-sync subscriptions with Stripe |
+| `POST /api/cron/onboarding-recovery` | `CRON_SECRET` bearer | Send consented, one-time resume emails |
 | `POST /api/contact` | none, rate-limited | Contact form |
 | `GET /api/documents/[id]/download` | org member w/ `documents:read` | Redirects to short-lived signed URL |
 | `POST /api/documents/upload-url` | `documents:write` | Presigned upload (S3) |
 | `POST /api/webhooks/stripe` | Stripe signature | Idempotent payment sync |
 | `GET /api/affiliate/[slug]/go` | optional session | Records click, redirects to partner |
-| `GET /api/cron/[job]` | `CRON_SECRET` bearer | Enqueue scheduled jobs |
 
 ## Server action modules (by domain)
 

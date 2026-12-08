@@ -31,6 +31,7 @@ export const CATEGORIES = [
   { key: "irp", name: "IRP registration" },
   { key: "accidents", name: "Accident records" },
   { key: "new_entrant", name: "New entrant safety audits" },
+  { key: "hazmat", name: "Hazardous materials" },
 ];
 
 const interstate = { fact: "operation.interstate", op: "eq", value: true };

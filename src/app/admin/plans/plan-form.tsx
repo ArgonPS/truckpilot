@@ -11,6 +11,7 @@ export interface PlanFormValues {
   id: string; key: string; name: string; tagline: string | null; monthlyPriceCents: number; annualPriceCents: number | null; weeklyPriceCents: number | null;
   includedVehicles: number; includedDrivers: number; extraVehicleCents: number; extraDriverCents: number; featureBullets: string[];
   isPurchasable: boolean; isVisible: boolean; highlight: boolean; subscriberCount: number;
+  stripeMonthlyPriceId: string | null; stripeAnnualPriceId: string | null;
 }
 const d = (c: number | null) => (c === null ? "" : (c / 100).toFixed(2));
 
@@ -37,6 +38,10 @@ export function PlanForm({ plan }: { plan: PlanFormValues }) {
         <FormField id={id("incd")} label="Included drivers" error={e.includedDrivers}><Input name="includedDrivers" type="number" min={0} defaultValue={plan.includedDrivers} /></FormField>
         <FormField id={id("xv")} label="Extra vehicle ($/mo)" error={e.extraVehicleCents}><Input name="extraVehiclePrice" defaultValue={d(plan.extraVehicleCents)} inputMode="decimal" /></FormField>
         <FormField id={id("xd")} label="Extra driver ($/mo)" error={e.extraDriverCents}><Input name="extraDriverPrice" defaultValue={d(plan.extraDriverCents)} inputMode="decimal" /></FormField>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField id={id("spm")} label="Stripe monthly price ID" error={e.stripeMonthlyPriceId} hint="price_… from Stripe (test mode). Blank = env fallback."><Input name="stripeMonthlyPriceId" defaultValue={plan.stripeMonthlyPriceId ?? ""} className="font-mono" /></FormField>
+        <FormField id={id("spa")} label="Stripe annual price ID" error={e.stripeAnnualPriceId} hint="Must match the annual price above."><Input name="stripeAnnualPriceId" defaultValue={plan.stripeAnnualPriceId ?? ""} className="font-mono" /></FormField>
       </div>
       <FormField id={id("features")} label="Feature bullets (one per line)" error={e.featureBullets}><Textarea name="featureBullets" rows={6} defaultValue={plan.featureBullets.join("\n")} /></FormField>
       <div className="flex flex-wrap gap-6 text-sm">

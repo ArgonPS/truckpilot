@@ -99,9 +99,10 @@ Rules:
 
 | Integration | Purpose | Status in code | Needs |
 |---|---|---|---|
-| FMCSA QCMobile API | USDOT lookup, carrier sync | Provider interface + mock (Phase 1), live adapter Phase 2 | FMCSA webKey |
-| data.transportation.gov (Socrata) | Census file fallback | Phase 2 | App token (optional) |
-| Stripe | Hosted Checkout, subscriptions, invoices, refunds, webhooks | Disabled provider (Phase 1), Stripe adapter Phase 2 | Account, test keys, price IDs |
+| Local census DB (`carrier_records`) | Primary USDOT lookup | ✅ Phase 2, `pnpm carriers:import` | US-hosted import job |
+| FMCSA QCMobile API | Authority, insurance, safety fields | ✅ adapter Phase 2 | FMCSA webKey |
+| data.transportation.gov (Socrata) | Live census fallback | ✅ adapter Phase 2 | App token (optional) |
+| Stripe | Hosted Checkout, subscriptions, invoices, refunds, webhooks | ✅ adapter Phase 2 (test mode) | Test keys, price IDs, webhook secret |
 | Amazon SES | Transactional email | Console provider in dev | Verified domain, production access |
 | Amazon S3 | Private document storage | Local disk provider in dev | Bucket, KMS key, IAM role |
 | Malware scanning | Upload scanning | Interface, Phase 3 (ClamAV or GuardDuty Malware Protection for S3) | Infra |
@@ -118,5 +119,21 @@ Job types (all idempotent, keyed by `dedupe_key`):
 ## 7. Environments
 
 `development` (local Postgres, mock providers) → `staging` (real test-mode Stripe, sandbox SES,
-mock or live FMCSA) → `production`. Live charges require `PAYMENTS_LIVE_MODE=true` **and** a
-super-admin toggle; both default off. See DEPLOYMENT.md.
+mock or live FMCSA) → `production`. Live charges require `STRIPE_LIVE_PAYMENTS_ENABLED=true` **and**
+the admin setting `payments.live_mode_enabled`; both default off. See DEPLOYMENT.md.
+
+## 8. Phase 2 building blocks
+
+- **Carrier lookup chain** (`src/server/modules/carriers.ts`): providers enabled by `CARRIER_PROVIDERS`
+  are tried in the admin-set order. Each has a timeout, retry on timeout/upstream error, an in-memory
+  rate limit and circuit breaker, and every attempt is logged in `carrier_lookup_logs`. `not_found`
+  moves to the next provider; if none answers, the UI offers manual entry. Test-data snapshots are
+  never served in production.
+- **Settings registry** (`src/server/settings`): typed (Zod) admin-editable settings with defaults, a
+  30-second cache and audited updates: provider order/kill switch/tuning, feature flags, tracking IDs,
+  questionnaire options, plan suggestion and the assessment topic map (a small condition DSL).
+- **Funnel** (`onboarding.ts`, `assessment.ts`, `funnel.ts`): anonymous session cookie `tp_onb`,
+  pure `buildAssessmentResult`, funnel events with dedupe keys, first/last-touch attribution.
+- **Billing** (`billing.ts`, `stripe-webhooks.ts`): Checkout creates an INCOMPLETE subscription and a
+  payment authorization record; only verified webhooks activate it. Entitlements come from the plan
+  and the subscription status (ACTIVE, TRIALING, PAST_DUE).

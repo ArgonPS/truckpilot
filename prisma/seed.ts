@@ -11,6 +11,8 @@ import { hashPassword } from "better-auth/crypto";
 import { PrismaClient, type Prisma } from "../src/generated/prisma/client";
 import { DEFAULT_ROLE_GRANTS, ORG_PERMISSIONS, PLATFORM_PERMISSIONS } from "../src/server/auth/permissions";
 import { CATEGORIES, CANDIDATE_RULES } from "./seed-data/rules";
+import { DEFAULT_ASSESSMENT_TOPICS } from "./seed-data/assessment-topics";
+import { DEFAULT_EMAIL_TEMPLATES } from "../src/server/notifications/default-templates";
 import { COURSES } from "./seed-data/courses";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
@@ -302,12 +304,25 @@ async function seedDemo() {
   }
 }
 
+async function seedPhase2Config() {
+  const settings: [string, Prisma.InputJsonValue, string][] = [
+    ["assessment.topic_map", DEFAULT_ASSESSMENT_TOPICS as unknown as Prisma.InputJsonValue, "Preliminary, informational topics shown on assessment results (not compliance rules)."],
+  ];
+  for (const [key, value, description] of settings) {
+    await db.systemSetting.upsert({ where: { key }, update: {}, create: { key, value, description } });
+  }
+  for (const [key, t] of Object.entries(DEFAULT_EMAIL_TEMPLATES)) {
+    await db.emailTemplate.upsert({ where: { key }, update: {}, create: { key, subject: t.subject, bodyText: t.bodyText } });
+  }
+}
+
 async function main() {
   await seedRbac();
   await seedPlans();
   await seedServices();
   await seedRules();
   await seedContent();
+  await seedPhase2Config();
   if (process.env.SEED_DEMO !== "false") {
     await seedDemo();
     console.log(`\nSeeded demo accounts (password: ${DEMO_PASSWORD}) — local development only:

@@ -15,7 +15,7 @@ interface CarrierRecord {
   inspections: { vehicle: number | null; driver: number | null } | null;
 }
 type Result =
-  | { status: "found"; record: CarrierRecord; source: string; isTestData: boolean; retrievedAt: string }
+  | { status: "found"; record: CarrierRecord; source: string; sourceLabel?: string; isTestData: boolean; retrievedAt: string }
   | { status: "not_found"; isTestData: boolean }
   | { status: "unavailable"; reason: string }
   | { status: "error"; message: string };
@@ -101,7 +101,7 @@ export function DotLookupForm({ compact = false, className }: { compact?: boolea
               ))}
             </dl>
             <p className="mt-4 text-xs text-muted-foreground">
-              Source: {result.isTestData ? "Mock provider (development test data, not a real carrier)" : "FMCSA public data"} · Retrieved {formatDate(result.retrievedAt, { dateStyle: "medium", timeStyle: "short" })}.
+              Source: {result.isTestData ? "Mock provider (development test data, not a real carrier)" : result.sourceLabel || "FMCSA public data"} · Retrieved {formatDate(result.retrievedAt, { dateStyle: "medium", timeStyle: "short" })}.
               Missing information is not an indication of a violation.
             </p>
             <Button className="mt-4" variant="accent" asChild>

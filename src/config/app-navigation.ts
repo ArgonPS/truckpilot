@@ -26,7 +26,7 @@ export const appNavigation: AppNavItem[] = [
   { href: "/app/services", label: "Services Marketplace", icon: "services", permission: "services:purchase", available: false },
   { href: "/app/partners", label: "Partner Offers", icon: "partners", available: false },
   { href: "/app/messages", label: "Messages", icon: "messages", available: false },
-  { href: "/app/billing", label: "Billing", icon: "billing", permission: "billing:read", available: false },
+  { href: "/app/billing", label: "Billing", icon: "billing", permission: "billing:read", available: true },
   { href: "/app/settings", label: "Settings", icon: "settings", available: true },
   { href: "/app/help", label: "Help & Support", icon: "help", permission: "support:use", available: false },
 ];

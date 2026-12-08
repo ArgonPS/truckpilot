@@ -25,6 +25,8 @@ export async function updatePlanAction(_prev: AdminFormState, fd: FormData): Pro
     extraVehicleCents: dollars(fd.get("extraVehiclePrice")) ?? 0, extraDriverCents: dollars(fd.get("extraDriverPrice")) ?? 0,
     featureBullets: String(fd.get("featureBullets") ?? "").split("\n").map((s) => s.trim()).filter(Boolean),
     isPurchasable: fd.get("isPurchasable") === "on", isVisible: fd.get("isVisible") === "on", highlight: fd.get("highlight") === "on",
+    stripeMonthlyPriceId: String(fd.get("stripeMonthlyPriceId") ?? "").trim() || null,
+    stripeAnnualPriceId: String(fd.get("stripeAnnualPriceId") ?? "").trim() || null,
   };
   const parsed = planUpdateSchema.safeParse(input);
   if (!parsed.success) return { ok: false, errors: errorsOf(parsed.error.issues), message: "Please fix the highlighted fields." };

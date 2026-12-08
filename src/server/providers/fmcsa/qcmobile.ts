@@ -1,4 +1,4 @@
-import type { CarrierDataProvider, CarrierRecord, LookupResult } from "./types";
+import { emptyCarrierRecord, type CarrierDataProvider, type CarrierRecord, type LookupResult } from "./types";
 
 /**
  * FMCSA QCMobile API adapter (https://mobile.fmcsa.dot.gov/QCDevsite/docs/qcApi).
@@ -14,7 +14,7 @@ const yn = (v: unknown) => (v === "Y" ? true : v === "N" ? false : null);
 export function normalizeQcCarrier(usdotNumber: string, carrier: Raw): CarrierRecord {
   const op = carrier.carrierOperation as Raw | undefined;
   return {
-    usdotNumber,
+    ...emptyCarrierRecord(usdotNumber),
     legalName: str(carrier.legalName),
     dbaName: str(carrier.dbaName),
     mcNumber: str(carrier.mcNumber),
@@ -35,18 +35,25 @@ export function normalizeQcCarrier(usdotNumber: string, carrier: Raw): CarrierRe
     inspections: {
       vehicle: num(carrier.vehicleInsp), driver: num(carrier.driverInsp), hazmat: num(carrier.hazmatInsp),
     },
+    registrationStatus: str(carrier.statusCode) === "A" ? "Active" : str(carrier.statusCode) === "I" ? "Inactive" : null,
+    // QCMobile exposes an "mcs150Outdated" flag rather than the filing date, so mcs150Date stays null.
+    insurance: carrier.bipdInsuranceOnFile !== undefined || carrier.cargoInsuranceOnFile !== undefined || carrier.bondInsuranceOnFile !== undefined
+      ? { bipdOnFile: str(carrier.bipdInsuranceOnFile), cargoOnFile: str(carrier.cargoInsuranceOnFile), bondOnFile: str(carrier.bondInsuranceOnFile) }
+      : null,
   };
 }
 
 export class QcMobileCarrierProvider implements CarrierDataProvider {
   readonly name = "fmcsa_qc_mobile";
+  readonly label = "FMCSA QCMobile API";
   readonly isTestData = false;
   constructor(private readonly webKey: string, private readonly baseUrl = "https://mobile.fmcsa.dot.gov/qc/services") {}
 
-  async lookupByUsdot(usdotNumber: string): Promise<LookupResult> {
+  async lookupByUsdot(usdotNumber: string, opts?: { signal?: AbortSignal }): Promise<LookupResult> {
     const url = `${this.baseUrl}/carriers/${encodeURIComponent(usdotNumber)}?webKey=${encodeURIComponent(this.webKey)}`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
+    opts?.signal?.addEventListener("abort", () => controller.abort(), { once: true });
     try {
       const res = await fetch(url, { signal: controller.signal, headers: { accept: "application/json" }, cache: "no-store" });
       const retrievedAt = new Date().toISOString();

@@ -2,7 +2,7 @@
 
 Ordered to reach paying customers fastest (spec §28) while keeping each phase shippable and tested.
 
-## Phase 1 — Foundation and marketing website  ← in progress
+## Phase 1 — Foundation and marketing website  ✅ complete
 - [x] Repository scaffold: Next.js 16, TypeScript strict, Tailwind v4, Radix/shadcn-style UI
 - [x] Full PostgreSQL schema + initial migration, append-only audit log trigger
 - [x] Synthetic seed: roles/permissions, plans, services, candidate rules (inactive), FAQs, partners, demo org
@@ -25,12 +25,28 @@ Ordered to reach paying customers fastest (spec §28) while keeping each phase s
   SES email adapter, Stripe adapter. Phase 3: Postgres RLS, S3 storage, malware scanning.
 - Legal pages are drafts marked "pending legal review".
 
-## Phase 2 — Acquisition and billing
-USDOT lookup (live QCMobile adapter + census fallback, caching, rate-limit handling) ·
-questionnaire with conditional logic · preliminary assessment with provenance ·
-registration funnel preserving progress · Stripe Checkout (test mode) · idempotent webhooks ·
-billing portal, invoices, cancellation · consent + payment authorization capture ·
-UTM/GCLID attribution, GA4/GTM/Ads conversion events (consent-gated) · `/lp/[slug]` templates.
+## Phase 2 — Acquisition and billing  ✅ complete (test mode, branch `phase-2`)
+- [x] USDOT lookup provider chain: local census DB → FMCSA QCMobile → Socrata census, with admin-set
+      order, kill switch, timeouts, retries, per-provider rate limit, circuit breaker, cache, lookup log
+- [x] Local carrier DB (`carrier_records`) + `pnpm carriers:import` (full/incremental, staging table,
+      min-ratio guard, keeps the previous dataset on failure)
+- [x] Questionnaire with conditional steps, save-as-you-go, resume link (consented reminder email)
+- [x] Preliminary assessment with provenance, "may apply / needs information" language, disclaimer
+- [x] Registration keeps the assessment and pre-fills the organization (never overwrites confirmed values)
+- [x] Stripe (test mode): hosted Checkout, Billing Portal, plan change, cancel/resume, refunds,
+      verified idempotent webhooks, reconciliation cron, entitlements after confirmed payment only
+- [x] Consent banner (Consent Mode v2), GTM/GA4/Ads loaded only after consent, UTM/GCLID first/last
+      touch, funnel events stored in DB
+- [x] Admin: funnel, attribution, provider health, payments/refunds, settings registry, email templates
+- [x] Ten editable email templates (welcome, verification, assessment, subscription, receipt,
+      failed payment, cancellation, password reset, support, onboarding recovery)
+- [ ] `/lp/[slug]` landing templates (moved to Phase 4 with marketing analytics)
+
+### Phase 2 notes
+- Live carrier connectivity and live Stripe API calls could not be exercised from the build sandbox
+  (outbound blocked). Both are covered by contract tests with recorded/fake responses; verify from a
+  US environment with real test credentials before launch.
+- Without a carrier provider, production falls back to manual entry. The mock never runs in production.
 
 ## Phase 3 — Core SaaS
 Compliance rules engine (applicability, deadlines, task generation, regeneration) · task
@@ -55,7 +71,8 @@ escalates) · SMS (consent) · PWA · advanced marketing analytics.
 | Dependency | Needed for | Owner |
 |---|---|---|
 | GitHub repository | Code hosting, CI | You |
-| FMCSA QCMobile webKey | Live USDOT lookup | You (free registration with Login.gov) |
+| FMCSA QCMobile webKey | Authority, insurance and safety fields | You (free registration with Login.gov) |
+| Census import schedule (US-hosted job) | Primary USDOT source | You (infra) |
 | Stripe account (test then live) | Billing | You |
 | AWS account (RDS, S3, SES, SQS) | Hosting | You |
 | Domain + brand name confirmation | Marketing, email | You |
