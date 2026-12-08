@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { CheckCircle2Icon, CircleIcon, AlertTriangleIcon, CalendarClockIcon, FileWarningIcon, MegaphoneIcon, TruckIcon, UserCheckIcon, UsersIcon, ActivityIcon, InfoIcon } from "lucide-react";
 import { requireOrgContext } from "@/server/auth/session";
 import { getOrganizationOverview } from "@/server/modules/organizations";
+import { getSetupChecklist } from "@/server/modules/setup";
+import { SetupDismissButton } from "@/components/app/setup-dismiss";
 import { listActiveAnnouncements } from "@/server/modules/catalog";
 import { computeReadiness } from "@/lib/readiness";
 import { formatDate } from "@/lib/format";
@@ -35,15 +37,8 @@ export default async function OverviewPage() {
     db.auditLog.findFirst({ where: { organizationId: ctx.organizationId, action: "org.usdot_already_claimed" }, select: { id: true } }),
   ]);
   const readiness = computeReadiness(o.taskStatuses);
-  const facts = (o.org.complianceFacts ?? {}) as Record<string, unknown>;
-  const quickStart = [
-    { done: Object.keys(facts).length > 0, label: "Confirm your operation details", href: "/app/settings/compliance", perm: "org:update" },
-    { done: o.activeDrivers > 0, label: "Add your drivers (including yourself)", href: "/app/drivers/new", perm: "drivers:write" },
-    { done: o.activeVehicles > 0, label: "Add your trucks and trailers", href: "/app/vehicles/new", perm: "vehicles:write" },
-    { done: o.documents > 0, label: "Upload key documents (license, medical card, registration, insurance)", href: "/app/documents", perm: "documents:write" },
-    { done: readiness.completed > 0, label: "Review your task list and complete a task", href: "/app/compliance", perm: "tasks:write" },
-  ].filter((s) => ctx.permissions.has(s.perm as "org:update"));
-  const showQuickStart = quickStart.some((s) => !s.done);
+  const setup = await getSetupChecklist(ctx);
+  const showQuickStart = !setup.dismissed && !(setup.complete && setup.percent === 100);
   const authority = o.org.carrierProfile?.operatingAuthorityStatus;
 
   return (
@@ -65,21 +60,34 @@ export default async function OverviewPage() {
           The USDOT number you entered is already linked to another TruckPilot Pro account, so we didn&apos;t add it to yours. <Link href="/contact?topic=usdot-ownership" className="underline">Contact support</Link> to verify ownership.
         </div>
       )}
-      {showQuickStart && (
+      {showQuickStart && setup.steps.length > 0 && (
         <Card className="mb-4" data-testid="quick-start">
-          <CardHeader><CardTitle>Get set up</CardTitle></CardHeader>
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle>Get set up</CardTitle>
+              {setup.canDismiss && <SetupDismissButton dismissed={false} />}
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={setup.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Setup progress">
+              <div className="h-full bg-accent" style={{ width: `${setup.percent}%` }} />
+            </div>
+          </CardHeader>
           <CardContent>
-            <ol className="grid gap-2 text-sm sm:grid-cols-2">
-              {quickStart.map((step) => (
-                <li key={step.href} className="flex items-start gap-2">
+            <ol className="grid gap-3 text-sm sm:grid-cols-2">
+              {setup.steps.map((step) => (
+                <li key={step.key} className="flex items-start gap-2" data-testid={`setup-${step.key}`}>
                   {step.done ? <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-success" aria-label="Done" /> : <CircleIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-label="To do" />}
-                  {step.done ? <span className="text-muted-foreground line-through">{step.label}</span> : <Link href={step.href} className="text-accent underline-offset-2 hover:underline">{step.label}</Link>}
+                  <span>
+                    {step.done ? <span className="text-muted-foreground line-through">{step.label}</span> : <Link href={step.href} className="font-medium text-accent underline-offset-2 hover:underline">{step.label}</Link>}
+                    {step.optional && !step.done && <span className="text-xs text-muted-foreground"> (optional)</span>}
+                    {!step.done && <span className="block text-xs text-muted-foreground">{step.help}</span>}
+                  </span>
                 </li>
               ))}
             </ol>
           </CardContent>
         </Card>
       )}
+      {setup.dismissed && !setup.complete && setup.canDismiss && <div className="mb-2 flex justify-end"><SetupDismissButton dismissed /></div>}
       {latestAssessment && (
         <p className="mb-4 text-sm"><Link href={`/assessment/results/${latestAssessment.id}`} className="text-accent underline">View your preliminary assessment</Link> from {formatDate(latestAssessment.createdAt, { dateStyle: "medium" })}.</p>
       )}

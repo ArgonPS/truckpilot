@@ -29,7 +29,7 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/app/veh
   const canAdd = ctx.permissions.has("vehicles:write") && ent.access.canWrite && ent.features.has("feature.fleet");
   return (
     <>
-      <PageHeader title="Vehicles and trailers" description="Registration, periodic inspection and insurance dates, maintenance and inspection history." actions={canAdd && <Button variant="accent" asChild><Link href="/app/vehicles/new"><PlusIcon /> Add vehicle</Link></Button>} />
+      <PageHeader title="Vehicles and trailers" description="Registration, periodic inspection and insurance dates, maintenance and inspection history." actions={canAdd && <><Button variant="outline" asChild><Link href="/app/import?kind=vehicles">Import from CSV</Link></Button><Button variant="accent" asChild><Link href="/app/vehicles/new"><PlusIcon /> Add vehicle</Link></Button></>} />
       <form className="mb-4 flex flex-col gap-2 sm:flex-row" role="search" aria-label="Filter vehicles">
         <div className="relative flex-1">
           <SearchIcon className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
