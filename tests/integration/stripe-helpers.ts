@@ -33,8 +33,8 @@ export class FakePaymentProvider implements PaymentProvider {
     this.log("setAddOnQuantities", id, items, key);
     return Object.fromEntries(items.map((i) => [i.priceId, i.itemId ?? `si_${i.priceId}`]));
   }
-  async changeSubscriptionPrice(id: string, price: string, key: string) {
-    this.log("changeSubscriptionPrice", id, price, key);
+  async changeSubscriptionPrice(id: string, price: string, key: string, currentPriceId: string) {
+    this.log("changeSubscriptionPrice", id, price, key, currentPriceId);
   }
   async createRefund(i: Parameters<PaymentProvider["createRefund"]>[0]) {
     this.log("createRefund", i);

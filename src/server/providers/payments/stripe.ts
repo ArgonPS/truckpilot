@@ -20,6 +20,8 @@ export class StripePaymentProvider implements PaymentProvider {
     const session = await this.stripe.checkout.sessions.create(
       {
         mode: "subscription",
+        // The live account defaults this on. Leaving it on makes Stripe the seller and adds their fee.
+        managed_payments: { enabled: false },
         line_items: [{ price: i.priceId, quantity: 1 }],
         ...(i.customerId ? { customer: i.customerId } : { customer_email: i.customerEmail }),
         client_reference_id: i.clientReferenceId,
@@ -42,6 +44,7 @@ export class StripePaymentProvider implements PaymentProvider {
     const session = await this.stripe.checkout.sessions.create(
       {
         mode: "payment",
+        managed_payments: { enabled: false },
         line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: i.amountCents, product_data: { name: i.productName } } }],
         ...(i.customerId ? { customer: i.customerId } : { customer_email: i.customerEmail, customer_creation: "always" }),
         client_reference_id: i.clientReferenceId,
@@ -66,10 +69,10 @@ export class StripePaymentProvider implements PaymentProvider {
     await this.stripe.subscriptions.update(subscriptionId, { cancel_at_period_end: cancel }, { idempotencyKey });
   }
 
-  async changeSubscriptionPrice(subscriptionId: string, newPriceId: string, idempotencyKey: string) {
+  async changeSubscriptionPrice(subscriptionId: string, newPriceId: string, idempotencyKey: string, currentPriceId: string) {
     const sub = await this.stripe.subscriptions.retrieve(subscriptionId);
-    const item = sub.items.data[0];
-    if (!item) throw new Error("Subscription has no items");
+    const item = sub.items.data.find((it) => it.price?.id === currentPriceId);
+    if (!item) throw new Error("The current plan price is not on this subscription.");
     await this.stripe.subscriptions.update(
       subscriptionId,
       { items: [{ id: item.id, price: newPriceId }], proration_behavior: "create_prorations", cancel_at_period_end: false },

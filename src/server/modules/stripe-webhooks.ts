@@ -327,9 +327,21 @@ async function syncSubscription(s: Stripe.Subscription, eventAt: Date) {
     logger.warn("stripe.subscription_revive_blocked", { subscription: s.id, remote: s.status });
     return;
   }
-  const item = s.items.data[0];
-  const priceId = item?.price?.id ?? null;
-  const mapped = priceId ? await planForPriceId(priceId) : null;
+  // The plan price may not be the first item once extra vehicles or drivers are on the subscription.
+  let planItem: (typeof s.items.data)[number] | undefined;
+  let mapped: Awaited<ReturnType<typeof planForPriceId>> = null;
+  for (const candidate of s.items.data) {
+    const candidatePriceId = candidate.price?.id;
+    if (!candidatePriceId) continue;
+    const found = await planForPriceId(candidatePriceId);
+    if (found) {
+      planItem = candidate;
+      mapped = found;
+      break;
+    }
+  }
+  const item = planItem ?? s.items.data[0];
+  const priceId = planItem?.price?.id ?? null;
   const status = STATUS_MAP[s.status] ?? sub.status;
   // A subscription only becomes ACTIVE here if Stripe says it is active (which requires a paid first invoice).
   const data: Prisma.SubscriptionUpdateInput = {

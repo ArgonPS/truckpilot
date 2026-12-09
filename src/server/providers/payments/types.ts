@@ -42,7 +42,8 @@ export interface PaymentProvider {
   createOneTimeCheckout(input: OneTimeCheckoutInput): Promise<{ id: string; url: string }>;
   createPortalSession(customerId: string, returnUrl: string): Promise<{ url: string }>;
   setCancelAtPeriodEnd(subscriptionId: string, cancel: boolean, idempotencyKey: string): Promise<void>;
-  changeSubscriptionPrice(subscriptionId: string, newPriceId: string, idempotencyKey: string): Promise<void>;
+  /** Replaces the subscription item for currentPriceId. Add-on items are left as they are. */
+  changeSubscriptionPrice(subscriptionId: string, newPriceId: string, idempotencyKey: string, currentPriceId: string): Promise<void>;
   /** Sets per-unit add-on quantities (extra vehicles/drivers) with proration. Returns the item id per price. */
   setAddOnQuantities(subscriptionId: string, items: { priceId: string; itemId: string | null; quantity: number }[], idempotencyKey: string): Promise<Record<string, string>>;
   createRefund(input: { paymentIntentId: string; amountCents: number; idempotencyKey: string; metadata: Record<string, string> }): Promise<{ id: string; status: string }>;

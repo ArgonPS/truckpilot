@@ -1,7 +1,7 @@
 # Render Blueprint for TruckPilot Pro. See docs/DEPLOY_RENDER.md for the click-through setup.
 # Creating this Blueprint in Render starts paid services: only do it with the owner's approval.
-# Live payments stay off: PAYMENTS_PROVIDER starts "disabled"; Stripe test keys come later and
-# STRIPE_LIVE_PAYMENTS_ENABLED stays "false" until the owner authorizes live payments.
+# Live payments are authorized. The live key, webhook secret, and price IDs are set on the service
+# (sync: false) so a blueprint sync cannot put the sandbox prices back.
 
 databases:
   - name: truckpilot-db
@@ -79,11 +79,25 @@ services:
         value: local_census,fmcsa_qc_mobile,socrata_census
       - key: FMCSA_WEBKEY
         sync: false
-      # Payments: off until Stripe TEST keys are added (then set PAYMENTS_PROVIDER=stripe).
+      # Payments: live mode. Keys and price IDs are set on the service, not in this file.
       - key: PAYMENTS_PROVIDER
-        value: disabled
+        value: stripe
       - key: STRIPE_LIVE_PAYMENTS_ENABLED
-        value: "false"
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+        sync: false
+      - key: STRIPE_STARTER_PRICE_ID
+        sync: false
+      - key: STRIPE_STARTER_ANNUAL_PRICE_ID
+        sync: false
+      - key: STRIPE_PROFESSIONAL_PRICE_ID
+        sync: false
+      - key: STRIPE_PROFESSIONAL_ANNUAL_PRICE_ID
+        sync: false
       # AI features stay off until the owner opts in (AI_PROVIDER=anthropic + ANTHROPIC_API_KEY).
       - key: AI_PROVIDER
         value: disabled
@@ -180,3 +194,25 @@ services:
           name: truckpilot-web
           type: web
           property: hostport
+  # Reloads the FMCSA company census into carrier_records. The public file is republished about
+  # daily; this runs at 08:00 UTC (about 02:00 US Central). A failed run keeps the previous copy.
+  # Same instance size as the web service: the import is a multi-million-row stream, and the
+  # smaller cron size is too tight. Billed only while the run is active.
+  - type: cron
+    name: cron-census-import
+    runtime: docker
+    region: virginia
+    plan: 1c-2g
+    branch: main
+    autoDeployTrigger: checksPass
+    schedule: "0 8 * * *"
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: tsx scripts/import-carrier-census.ts --url https://data.transportation.gov/api/v3/views/az4n-8mr2/export.csv?accessType=DOWNLOAD --mode full
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: truckpilot-db
+          property: connectionString
+      - key: SOCRATA_APP_TOKEN
+        sync: false

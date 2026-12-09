@@ -219,6 +219,7 @@ export async function changePlan(ctx: TenantContext, input: { planKey: string; i
   if (!plan || !plan.isVisible || !plan.isPurchasable) throw new BillingError("This plan isn't available for purchase.", "plan_unavailable");
   const priceId = resolvePriceId(plan, input.interval);
   if (!priceId) throw new BillingError("Online checkout for this plan isn't configured yet.", "price_not_configured");
+  if (!sub.stripePriceId) throw new BillingError("This subscription has no plan price to change.", "price_not_configured");
   if (priceId === sub.stripePriceId) throw new BillingError("You're already on this plan.", "same_plan");
   const amountCents = input.interval === "year" ? plan.annualPriceCents : plan.monthlyPriceCents;
   if (amountCents === null) throw new BillingError("Annual billing isn't available for this plan.", "interval_unavailable");
@@ -229,7 +230,7 @@ export async function changePlan(ctx: TenantContext, input: { planKey: string; i
     });
     await writeAuditLog({ actorId: ctx.userId, organizationId: ctx.organizationId, action: "billing.subscription.change_plan", targetType: "subscription", targetId: sub.id, metadata: { from: sub.plan.key, to: plan.key, interval: input.interval }, ...meta }, tx);
   });
-  await provider.changeSubscriptionPrice(sub.stripeSubscriptionId, priceId, `change:${sub.id}:${priceId}:${sub.updatedAt.getTime()}`);
+  await provider.changeSubscriptionPrice(sub.stripeSubscriptionId, priceId, `change:${sub.id}:${priceId}:${sub.updatedAt.getTime()}`, sub.stripePriceId);
 }
 
 // ── Staff: refunds ────────────────────────────────────────────────────
