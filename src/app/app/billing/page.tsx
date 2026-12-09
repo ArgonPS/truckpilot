@@ -24,12 +24,13 @@ const PAY: Record<string, { label: string; variant: "success" | "warning" | "des
 export default async function BillingPage({ searchParams }: PageProps<"/app/billing">) {
   const ctx = await requireOrgContext("billing:read");
   const sp = await searchParams;
-  const interval = sp.interval === "year" ? "year" : "month";
   const preferred = typeof sp.plan === "string" ? sp.plan : null;
   const [data, provider, usage] = await Promise.all([getBillingOverview(ctx), getPaymentProvider(), getFleetUsage(ctx.organizationId)]);
   const canManage = ctx.permissions.has("billing:manage");
   const sub = data.subscription;
   const purchasable = data.plans.filter((p) => p.isPurchasable);
+  const annualOffered = purchasable.some((p) => p.annualPriceCents != null);
+  const interval = annualOffered && sp.interval === "year" ? "year" : "month";
   const paymentsReady = provider.name !== "disabled";
 
   return (
@@ -91,11 +92,13 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/bill
       ) : (
         <section data-testid="choose-plan">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold text-primary">Choose a plan</h2>
+            <h2 className="text-lg font-semibold text-primary">Subscribe</h2>
+            {annualOffered && (
             <div className="inline-flex rounded-lg border p-1 text-sm" role="group" aria-label="Billing interval">
               <Link href={`/app/billing?interval=month${preferred ? `&plan=${preferred}` : ""}`} aria-current={interval === "month" ? "true" : undefined} className={`rounded-md px-3 py-1 ${interval === "month" ? "bg-primary text-primary-foreground" : ""}`}>Monthly</Link>
               <Link href={`/app/billing?interval=year${preferred ? `&plan=${preferred}` : ""}`} aria-current={interval === "year" ? "true" : undefined} className={`rounded-md px-3 py-1 ${interval === "year" ? "bg-primary text-primary-foreground" : ""}`}>Yearly</Link>
             </div>
+            )}
           </div>
           {!paymentsReady && <p className="mt-3 rounded-lg border bg-muted/50 p-3 text-sm">Online payments are being set up. You can explore your dashboard in the meantime.</p>}
           <div className="mt-4 grid gap-4 md:grid-cols-3">

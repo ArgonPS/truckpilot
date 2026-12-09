@@ -23,7 +23,7 @@ export default async function HelpPage() {
   const showAssistant = assistant.enabled && aiEnabled() && ent.features.has("feature.ai_support");
   return (
     <>
-      <PageHeader title="Help & Support" description="Search the help center, ask the assistant, or contact our team about the software, your account or billing." />
+      <PageHeader title="Help & Support" description="Search the help center, or contact our team about the software, your account or billing." />
       {showAssistant && (
         <Card className="mb-4">
           <CardHeader><CardTitle>Help assistant</CardTitle><CardDescription>Instant answers from the <Link href="/help-center" className="text-accent underline">help center</Link>.</CardDescription></CardHeader>

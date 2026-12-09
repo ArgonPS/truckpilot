@@ -136,7 +136,7 @@ export default async function AssessmentResultsPage({ params, searchParams }: Pa
                   <Button className="mt-5 w-full" variant="accent" asChild><Link href={`/register?assessment=${a.id}&plan=${plan.key}`}>Create my account</Link></Button>
                 )}
                 <p className="mt-2 text-center text-xs text-muted-foreground">Billed monthly in USD. Cancel anytime from your billing page.</p>
-                <Link href="/pricing" className="mt-3 block text-center text-sm text-accent underline underline-offset-2">Compare all plans</Link>
+                <Link href="/pricing" className="mt-3 block text-center text-sm text-accent underline underline-offset-2">See pricing</Link>
               </div>
             ) : (
               <div className="rounded-2xl border bg-card p-6"><Button className="w-full" variant="accent" asChild><Link href={`/register?assessment=${a.id}`}>Create my free account</Link></Button></div>

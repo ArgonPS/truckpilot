@@ -89,6 +89,18 @@ describe("support tickets", () => {
     const noSupport = { ...(await makeStaff("SUPPORT_AGENT")), permissions: new Set(["admin:access" as const]) };
     await expect(getTicketForStaff(noSupport, ticket.id)).rejects.toThrow();
   });
+
+  it("marks Professional tickets high so staff answer them first", async () => {
+    const pro = await makeOrgWithOwner(`Pro support ${uid()}`);
+    await subscribe(pro.org.id, "professional");
+    const high = await createTicket(pro.ctx, { subject: "Need a hand", category: "other", body: "The checklist will not save." });
+    expect(high.priority).toBe("HIGH");
+
+    const starter = await makeOrgWithOwner(`Starter support ${uid()}`);
+    await subscribe(starter.org.id, "starter");
+    const normal = await createTicket(starter.ctx, { subject: "Small question", category: "other", body: "Where do I find the calendar?" });
+    expect(normal.priority).toBe("NORMAL");
+  });
 });
 
 describe("reports and exports", () => {

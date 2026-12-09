@@ -18,7 +18,7 @@ export default async function AdminKnowledgePage() {
   const total = stats.rows.reduce((n, r) => n + r._count._all, 0);
   return (
     <>
-      <PageHeader title="Help center" description="Articles for /help-center and the help assistant. Regulatory articles are hidden from customers and the assistant until a qualified reviewer is recorded." />
+      <PageHeader title="Help center" description="Articles for /help-center. Regulatory articles stay hidden from customers until a qualified reviewer is recorded." />
       <Card className="mb-6">
         <Table data-testid="admin-articles">
           <TableHeader><TableRow><TableHead>Article</TableHead><TableHead>Kind</TableHead><TableHead>Status</TableHead><TableHead>Views</TableHead><TableHead>Helpful</TableHead></TableRow></TableHeader>

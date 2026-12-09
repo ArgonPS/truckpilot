@@ -11,7 +11,7 @@ test("mobile homepage has a working menu and no horizontal overflow", async ({ p
 
 test("mobile pricing page stacks plans and stays within the viewport", async ({ page }) => {
   await page.goto("/pricing");
-  await expect(page.getByTestId("plan-professional")).toBeVisible();
+  await expect(page.getByTestId("plan-truckpilot")).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });

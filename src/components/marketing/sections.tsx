@@ -83,7 +83,7 @@ export function CtaBanner({ title = "See where your compliance stands in minutes
               <Link href="/assessment">Get My Free Compliance Assessment <ArrowRightIcon /></Link>
             </Button>
             <Button size="lg" variant="outline" className="border-white/30 bg-transparent text-white hover:bg-white/10" asChild>
-              <Link href="/pricing">View Plans</Link>
+              <Link href="/pricing">See pricing</Link>
             </Button>
           </div>
         </div>

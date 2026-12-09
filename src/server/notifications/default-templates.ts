@@ -92,6 +92,36 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<string, TemplateDef> = {
     subject: "Your TruckPilot Pro records for {{organizationName}} will be deleted on {{deleteOn}}",
     bodyText: "Hi {{name}},\n\n{{reason}} On {{deleteOn}} we will permanently delete the records, documents and files stored for {{organizationName}}. Billing records and security logs are kept as required for accounting and security.\n\nTo keep a copy, download your data export before then:\n\n{{dataUrl}}\n\nTo keep your account, renew your subscription or cancel the deletion request on the same page." + FOOTER,
   },
+  weekly_digest: {
+    description: "Monday list of tasks due within seven days.",
+    variables: ["name", "companyName", "summary", "appUrl"],
+    subject: "Deadlines this week for {{companyName}}",
+    bodyText: "Hi {{name}},\n\n{{summary}}\n\nOpen your task list:\n\n{{appUrl}}\n\nThis is a reminder from your account, not a notice from a government agency." + FOOTER,
+  },
+  monthly_report: {
+    description: "Monthly organizational summary. Not a compliance certificate.",
+    variables: ["name", "companyName", "period", "summary", "reportUrl"],
+    subject: "Your {{period}} TruckPilot Pro summary for {{companyName}}",
+    bodyText: "Hi {{name}},\n\nHere is the organizational summary for {{companyName}} ({{period}}). It lists what is in your account. It is not a government certificate or a safety rating.\n\n{{summary}}\n\nOpen the summary:\n\n{{reportUrl}}" + FOOTER,
+  },
+  carrier_change: {
+    description: "A public carrier record field changed.",
+    variables: ["name", "companyName", "changes", "recordsUrl"],
+    subject: "A public record for {{companyName}} changed",
+    bodyText: "Hi {{name}},\n\nWe retrieved a newer public record for {{companyName}}. This is not a violation notice.\n\n{{changes}}\n\nCompare it with what you have on file:\n\n{{recordsUrl}}\n\nIf a public record is wrong, correct it with the agency that published it. FMCSA lets carriers update the MCS-150 directly, often at no charge." + FOOTER,
+  },
+  unfiled_documents: {
+    description: "Reminder that forwarded documents are still in the inbox.",
+    variables: ["name", "count", "inboxUrl"],
+    subject: "You have {{count}} documents waiting to be filed",
+    bodyText: "Hi {{name}},\n\n{{count}} forwarded documents are in your inbox. Open each one, choose who it belongs to, and set the category and expiration date:\n\n{{inboxUrl}}" + FOOTER,
+  },
+  application_submitted: {
+    description: "A driver submitted an application.",
+    variables: ["name", "applicantName", "applicationsUrl"],
+    subject: "{{applicantName}} submitted a driver application",
+    bodyText: "Hi {{name}},\n\n{{applicantName}} submitted an application. The form is a collection worksheet, not a reviewed legal employment application.\n\n{{applicationsUrl}}" + FOOTER,
+  },
   data_deletion_completed: {
     description: "Confirms an organization's data was deleted.",
     variables: ["name", "organizationName"],

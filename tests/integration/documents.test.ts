@@ -173,8 +173,10 @@ describe("tenant isolation and role scoping", () => {
 });
 
 describe("entitlements and evidence", () => {
-  it("read-only accounts can download but not upload; DQ files need the Professional plan", async () => {
+  it("read-only accounts can download but not upload; DQ files need the qualification feature", async () => {
     const starter = await paidOrg("starter");
+    const bare = await db.subscriptionPlan.create({ data: { key: `bare-dq-${uid()}`, name: "Bare DQ", monthlyPriceCents: 100, isPurchasable: false, isVisible: false, includedVehicles: 1, includedDrivers: 1, entitlements: { create: [{ key: "feature.documents" }, { key: "feature.fleet" }] } } });
+    await db.subscription.updateMany({ where: { organizationId: starter.org.id }, data: { planId: bare.id } });
     const d = await createDriver(starter.ctx, { firstName: "Q", lastName: "File" });
     await expect(uploadDocument(starter.ctx, { bytes: pdf(), fileName: "app.pdf", meta: { title: "Application", category: "DRIVER_QUALIFICATION", driverId: d.id, dqItemKey: "application" } })).rejects.toBeInstanceOf(EntitlementError);
 

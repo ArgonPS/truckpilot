@@ -485,6 +485,8 @@ model Organization {
   deletionRequestedById    String?            @map("deletion_requested_by_id") @db.Uuid
   retentionNotices         Json               @default("{}") @map("retention_notices")
   dataPurgedAt             DateTime?          @map("data_purged_at")
+  // Local part of documents+{part}@domain. Unique per company. Not a secret by itself.
+  intakeLocalPart          String?            @unique @map("intake_local_part")
 
   members                  OrganizationMember[]
   carrierProfile           CarrierProfile?
@@ -516,6 +518,15 @@ model Organization {
   auditLogs                AuditLog[]
   courseAssignments        CourseAssignment[]
   aiSupportMessages        AiSupportMessage[]
+  inboundMessages          InboundMessage[]
+  unfiledDocuments         UnfiledDocument[]
+  publicInspections        PublicInspection[]
+  publicCrashes            PublicCrash[]
+  carrierMonitorEvents     CarrierMonitorEvent[]
+  monthlyReports           MonthlyReport[]
+  clearinghouseQueries     ClearinghouseQuery[]
+  driverApplications       DriverApplication[]
+  accidentRecords          AccidentRecord[]
 
   @@index([usdotNumber])
   @@index([status])
@@ -669,6 +680,8 @@ model Driver {
   documents    Document[]
   tasks        ComplianceTask[]
   member       OrganizationMember?
+  clearinghouseQueries ClearinghouseQuery[]
+  accidentRecords      AccidentRecord[]
 
   @@index([organizationId, status])
   @@map("drivers")
@@ -704,6 +717,7 @@ model Vehicle {
   tasks              ComplianceTask[]
   inspectionRecords  InspectionRecord[]
   maintenanceRecords MaintenanceRecord[]
+  accidentRecords    AccidentRecord[]
 
   @@unique([organizationId, vin])
   @@index([organizationId, status])
@@ -2032,4 +2046,189 @@ model AiSupportMessage {
 
   @@index([organizationId, createdAt])
   @@map("ai_support_messages")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Operations added for the single-plan product
+// ─────────────────────────────────────────────────────────────
+
+model InboundMessage {
+  id                String             @id @default(uuid()) @db.Uuid
+  organizationId    String             @map("organization_id") @db.Uuid
+  providerMessageId String             @unique @map("provider_message_id")
+  fromEmail         String             @map("from_email")
+  subject           String?
+  status            String
+  rejectionReason   String?            @map("rejection_reason")
+  receivedAt        DateTime           @default(now()) @map("received_at")
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  documents         UnfiledDocument[]
+
+  @@index([organizationId, receivedAt])
+  @@map("inbound_messages")
+}
+
+model UnfiledDocument {
+  id               String         @id @default(uuid()) @db.Uuid
+  organizationId   String         @map("organization_id") @db.Uuid
+  inboundMessageId String         @map("inbound_message_id") @db.Uuid
+  fileName         String         @map("file_name")
+  mimeType         String         @map("mime_type")
+  sizeBytes        Int            @map("size_bytes")
+  storageKey       String         @map("storage_key")
+  sha256           String
+  scanStatus       String         @map("scan_status")
+  status           String         @default("UNFILED")
+  documentId       String?        @map("document_id") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at")
+  organization     Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  message          InboundMessage @relation(fields: [inboundMessageId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, sha256])
+  @@index([organizationId, status])
+  @@map("unfiled_documents")
+}
+
+model PublicInspection {
+  id              String       @id @default(uuid()) @db.Uuid
+  organizationId  String       @map("organization_id") @db.Uuid
+  sourceId        String       @map("source_id")
+  inspectedOn     DateTime?    @map("inspected_on") @db.Date
+  reportState     String?      @map("report_state")
+  location        String?
+  level           String?
+  violationCount  Int?         @map("violation_count")
+  outOfService    Boolean?     @map("out_of_service")
+  contentHash     String       @map("content_hash")
+  source          String
+  retrievedAt     DateTime     @map("retrieved_at")
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, sourceId])
+  @@index([organizationId, inspectedOn])
+  @@map("public_inspections")
+}
+
+model PublicCrash {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  sourceId       String       @map("source_id")
+  crashDate      DateTime?    @map("crash_date") @db.Date
+  reportState    String?      @map("report_state")
+  location       String?
+  classification String?
+  fatalities     Int?
+  injuries       Int?
+  towAway        Boolean?     @map("tow_away")
+  contentHash    String       @map("content_hash")
+  source         String
+  retrievedAt    DateTime     @map("retrieved_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, sourceId])
+  @@index([organizationId, crashDate])
+  @@map("public_crashes")
+}
+
+model CarrierMonitorEvent {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  field          String
+  label          String
+  previousValue  String?      @map("previous_value")
+  currentValue   String?      @map("current_value")
+  source         String
+  retrievedAt    DateTime     @map("retrieved_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("carrier_monitor_events")
+}
+
+model MonthlyReport {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  periodYear     Int          @map("period_year")
+  periodMonth    Int          @map("period_month")
+  summary        Json
+  storageKey     String?      @map("storage_key")
+  emailedAt      DateTime?    @map("emailed_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, periodYear, periodMonth])
+  @@map("monthly_reports")
+}
+
+model ClearinghouseQuery {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  driverId       String       @map("driver_id") @db.Uuid
+  kind           String
+  completedOn    DateTime?    @map("completed_on") @db.Date
+  nextDueOn      DateTime?    @map("next_due_on") @db.Date
+  notes          String?
+  documentId     String?      @map("document_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  driver         Driver       @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, driverId])
+  @@map("clearinghouse_queries")
+}
+
+model DriverApplication {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  tokenHash      String       @unique @map("token_hash")
+  expiresAt      DateTime     @map("expires_at")
+  status         String       @default("OPEN")
+  applicant      Json?
+  consentAt      DateTime?    @map("consent_at")
+  submittedAt    DateTime?    @map("submitted_at")
+  driverId       String?      @map("driver_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status])
+  @@map("driver_applications")
+}
+
+model AccidentRecord {
+  id                String       @id @default(uuid()) @db.Uuid
+  organizationId    String       @map("organization_id") @db.Uuid
+  occurredAt        DateTime     @map("occurred_at")
+  location          String
+  driverId          String?      @map("driver_id") @db.Uuid
+  vehicleId         String?      @map("vehicle_id") @db.Uuid
+  description       String
+  injuries          Int?
+  fatalities        Int?
+  towed             Boolean?
+  insuranceClaimRef String?      @map("insurance_claim_ref")
+  correctiveAction  String?      @map("corrective_action")
+  notes             String?
+  postAccidentTest  String?      @map("post_accident_test")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  driver            Driver?      @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  vehicle           Vehicle?     @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, occurredAt])
+  @@map("accident_records")
+}
+
+model BackgroundJobRun {
+  id         String    @id @default(uuid()) @db.Uuid
+  name       String
+  status     String
+  detail     String?
+  stats      Json?
+  startedAt  DateTime  @default(now()) @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+
+  @@index([name, startedAt])
+  @@map("background_job_runs")
 }

@@ -69,6 +69,16 @@ async function paidOrg(plan: "starter" | "professional" = "professional") {
   return t;
 }
 
+/** AI is not on either plan. Tests that exercise the unused code grant the key themselves. */
+async function grantPlanFeature(planKey: "starter" | "professional", key: string) {
+  const plan = await db.subscriptionPlan.findUniqueOrThrow({ where: { key: planKey } });
+  await db.planEntitlement.upsert({
+    where: { planId_key: { planId: plan.id, key } },
+    update: { enabled: true },
+    create: { planId: plan.id, key },
+  });
+}
+
 describe("training academy", () => {
   it("completing every lesson and passing every quiz issues a verifiable completion record", async () => {
     const { ctx } = await paidOrg("starter");
@@ -143,9 +153,11 @@ describe("audit preparation", () => {
     await expect(getAuditPrep(scoped, prep.id)).rejects.toThrow(AuthorizationError);
   });
 
-  it("is a paid feature (starter plan doesn't include it)", async () => {
-    const { ctx } = await paidOrg("starter");
-    await expect(createAuditPrep(ctx, { title: "x workspace" })).rejects.toThrow(EntitlementError);
+  it("requires the audit feature", async () => {
+    const t = await paidOrg("starter");
+    const bare = await db.subscriptionPlan.create({ data: { key: `bare-audit-${uid()}`, name: "Bare", monthlyPriceCents: 100, isPurchasable: false, isVisible: false, includedVehicles: 1, includedDrivers: 1, entitlements: { create: [{ key: "feature.documents" }] } } });
+    await db.subscription.updateMany({ where: { organizationId: t.org.id }, data: { planId: bare.id } });
+    await expect(createAuditPrep(t.ctx, { title: "x workspace" })).rejects.toThrow(EntitlementError);
   });
 });
 
@@ -195,6 +207,7 @@ describe("partner marketplace", () => {
 describe("AI document suggestions", () => {
   it("nothing is sent until the owner opts in; suggestions apply only when confirmed", async () => {
     setAiProviderForTests(fakeAi);
+    await grantPlanFeature("professional", "feature.ai_documents");
     const { ctx } = await paidOrg();
     const before = await uploadDocument(ctx, { bytes: pdf("a"), fileName: "first.pdf", meta: { title: "first", category: "GENERAL" } });
     expect((await db.document.findUniqueOrThrow({ where: { id: before.documentId } })).aiStatus).toBeNull();
@@ -237,6 +250,7 @@ describe("help center and assistant", () => {
 
   it("answers only with retrieved articles, logs the question and enforces a daily limit", async () => {
     setAiProviderForTests(fakeAi);
+    await grantPlanFeature("starter", "feature.ai_support");
     const { ctx, org } = await paidOrg("starter");
     const r = await askAssistant(ctx, "How do I upload documents?");
     expect(r.answerable).toBe(true);

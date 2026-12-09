@@ -45,7 +45,7 @@ Add them one by one, or import a CSV from **Drivers → Import** or **Vehicles �
 Drag files into the uploader on the Documents page, a driver page or a vehicle page. You can upload PDFs and photos (JPG, PNG, WEBP, HEIC) up to 25 MB.
 - Add an expiration date so the document shows up in reminders.
 - Upload a newer copy as a **new version** so the history stays together.
-- If your company turned on AI suggestions, TruckPilot Pro suggests the type and expiration date. Nothing changes until you confirm it.`,
+- Enter the document type and expiration date yourself. Reminders use the date you enter.`,
           },
           {
             title: "Reminders, team and help",
@@ -56,7 +56,7 @@ Reminder emails go out before and after due dates. Each person can turn reminder
 Owners can invite fleet managers and drivers from **Settings → Team**, limit a fleet manager to specific drivers and trucks, and adjust what each person can do.
 
 ## Getting help
-Search the help center or ask the assistant in **Help & Support**. The assistant answers only from our published help articles and tells you when it doesn't know. You can always open a ticket.`,
+Search the help center, or open a ticket in **Help & Support**.`,
           },
         ],
         quiz: {
@@ -64,7 +64,7 @@ Search the help center or ask the assistant in **Help & Support**. The assistant
           questions: [
             { id: "q1", prompt: "Where do most tasks in the Compliance Center come from?", options: ["A government database", "Dates on your drivers, vehicles and documents, plus tasks you add", "A TruckPilot Pro specialist", "Random selection"], correctIndex: 1, explanation: "Tasks are generated from your own records and from tasks you create." },
             { id: "q2", prompt: "What does the readiness figure measure?", options: ["Your FMCSA safety rating", "Whether you will pass an audit", "How much of your checklist is complete", "Your insurance score"], correctIndex: 2, explanation: "Readiness is checklist completion only. It is not a rating or a legal finding." },
-            { id: "q3", prompt: "What happens when AI suggests an expiration date for a document?", options: ["It is saved automatically", "Nothing changes until you confirm it", "It is sent to FMCSA", "The document is deleted"], correctIndex: 1, explanation: "AI suggestions are only applied after a person confirms them." },
+            { id: "q3", prompt: "Who enters a document's expiration date?", options: ["It is filled in automatically", "You enter it when you upload or edit the document", "It is sent to FMCSA", "The document is deleted"], correctIndex: 1, explanation: "Reminders use the expiration date you enter." },
             { id: "q4", prompt: "When can a newly uploaded file be downloaded?", options: ["Immediately", "After the malware scan finds it clean", "After 24 hours", "Only by the owner"], correctIndex: 1, explanation: "Files stay unavailable until the scan is clean." },
           ],
         },

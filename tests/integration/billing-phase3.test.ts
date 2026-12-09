@@ -13,7 +13,7 @@ const ENV = { ...process.env };
 let fake: FakePaymentProvider;
 const uid = () => `${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
 beforeAll(() => {
-  process.env.STRIPE_STARTER_PRICE_ID = "price_starter_month";
+  process.env.STRIPE_TRUCKPILOT_PRICE_ID = "price_starter_month";
   fake = new FakePaymentProvider();
   __setPaymentProviderForTests(fake);
 });
@@ -27,7 +27,7 @@ const at = (e: Stripe.Event, offsetSeconds: number) => ({ ...e, created: Math.fl
 
 async function paidSubscription() {
   const t = await makeOrgWithOwner(`OOO ${uid()}`);
-  const res = await startSubscriptionCheckout(t.ctx, { planKey: "starter", interval: "month", email: t.owner.email });
+  const res = await startSubscriptionCheckout(t.ctx, { planKey: "truckpilot", interval: "month", email: t.owner.email });
   const local = await db.subscription.findUniqueOrThrow({ where: { id: res.subscriptionId } });
   const stripeSub = `sub_test_${uid()}`;
   const ids = { orgId: t.org.id, subId: local.id, stripeSub };
@@ -93,7 +93,7 @@ describe("out-of-order Stripe events", () => {
 describe("entitlements and grace periods", () => {
   it("checkout alone grants nothing; paid access is time-limited when renewals stop arriving", async () => {
     const t = await makeOrgWithOwner(`Grace ${uid()}`);
-    await startSubscriptionCheckout(t.ctx, { planKey: "starter", interval: "month", email: t.owner.email });
+    await startSubscriptionCheckout(t.ctx, { planKey: "truckpilot", interval: "month", email: t.owner.email });
     expect((await getEntitlements(t.org.id)).features.size).toBe(0);
 
     const lapsed = await makeOrgWithOwner(`Lapsed ${uid()}`);

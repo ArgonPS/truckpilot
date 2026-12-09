@@ -18,6 +18,7 @@ let fake: FakePaymentProvider;
 const uid = () => `${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
 
 beforeAll(() => {
+  process.env.STRIPE_TRUCKPILOT_PRICE_ID = "price_truck_month";
   process.env.STRIPE_STARTER_PRICE_ID = "price_starter_month";
   process.env.STRIPE_STARTER_ANNUAL_PRICE_ID = "price_starter_year";
   process.env.STRIPE_PROFESSIONAL_PRICE_ID = "price_pro_month";
@@ -31,7 +32,7 @@ afterAll(() => {
 });
 
 /** Creates an org, starts checkout and returns ids for webhook simulation. */
-async function checkoutFor(planKey = "starter") {
+async function checkoutFor(planKey = "truckpilot") {
   const t = await makeOrgWithOwner(`Billing Co ${uid()}`);
   const res = await startSubscriptionCheckout(t.ctx, { planKey, interval: "month", email: t.owner.email });
   const local = await db.subscription.findUniqueOrThrow({ where: { id: res.subscriptionId } });
@@ -48,7 +49,7 @@ describe("checkout", () => {
   it("creates an incomplete subscription, a payment authorization and a funnel event, without granting access", async () => {
     const t = await checkoutFor();
     expect(t.local.status).toBe("INCOMPLETE");
-    expect(t.local.stripePriceId).toBe("price_starter_month");
+    expect(t.local.stripePriceId).toBe("price_truck_month");
     expect(await db.paymentAuthorization.count({ where: { organizationId: t.org.id } })).toBe(1);
     expect(await db.funnelEvent.count({ where: { organizationId: t.org.id, name: "checkout_initiated" } })).toBe(1);
     const call = fake.calls.findLast((c) => c.method === "createSubscriptionCheckout")!.args[0] as { metadata: Record<string, string>; idempotencyKey: string };
@@ -60,7 +61,8 @@ describe("checkout", () => {
   it("refuses plans that are not purchasable, unconfigured intervals, and users without billing permission", async () => {
     const t = await makeOrgWithOwner(`Gate Co ${uid()}`);
     await expect(startSubscriptionCheckout(t.ctx, { planKey: "managed", interval: "month", email: t.owner.email })).rejects.toThrow(BillingError);
-    await expect(startSubscriptionCheckout(t.ctx, { planKey: "professional", interval: "year", email: t.owner.email })).rejects.toThrow(/configured/);
+    await expect(startSubscriptionCheckout(t.ctx, { planKey: "professional", interval: "year", email: t.owner.email })).rejects.toThrow(/available/);
+    await expect(startSubscriptionCheckout(t.ctx, { planKey: "truckpilot", interval: "year", email: t.owner.email })).rejects.toThrow(/available/);
     const fm = await addMember(t.org.id, "org.fleet_manager");
     await expect(startSubscriptionCheckout(fm.ctx, { planKey: "starter", interval: "month", email: fm.user.email })).rejects.toThrow(/permission/i);
   });
@@ -69,7 +71,7 @@ describe("checkout", () => {
     __setPaymentProviderForTests(null);
     process.env.PAYMENTS_PROVIDER = "disabled";
     const t = await makeOrgWithOwner(`Off Co ${uid()}`);
-    await expect(startSubscriptionCheckout(t.ctx, { planKey: "starter", interval: "month", email: t.owner.email })).rejects.toThrow(/not configured/);
+    await expect(startSubscriptionCheckout(t.ctx, { planKey: "truckpilot", interval: "month", email: t.owner.email })).rejects.toThrow(/not configured/);
     __setPaymentProviderForTests(fake);
   });
 });
@@ -153,21 +155,13 @@ describe("webhooks", () => {
     expect(await db.funnelEvent.count({ where: { organizationId: t.org.id, name: "renewal" } })).toBe(1);
   });
 
-  it("applies upgrades and downgrades from verified subscription updates", async () => {
+  it("keeps discontinued plans off sale and leaves the paid agreement on the single plan", async () => {
     const t = await checkoutFor();
     await pay(t);
-    await changePlan(t.ctx, { planKey: "professional", interval: "month" });
-    expect(fake.calls.findLast((c) => c.method === "changeSubscriptionPrice")?.args.slice(0, 2)).toEqual([t.stripeSub, "price_pro_month"]);
-    // Nothing changes locally until Stripe confirms.
-    expect((await getEntitlements(t.org.id)).planKey).toBe("starter");
-    await processStripeEvent(evt("customer.subscription.updated", subscriptionObj({ id: t.stripeSub, orgId: t.org.id, subId: t.local.id, priceId: "price_pro_month", amount: 7900 })), fake);
-    let e = await getEntitlements(t.org.id);
-    expect(e.planKey).toBe("professional");
-    expect(e.features.has("feature.audit_center")).toBe(true);
-    await processStripeEvent(evt("customer.subscription.updated", subscriptionObj({ id: t.stripeSub, orgId: t.org.id, subId: t.local.id, priceId: "price_starter_month", amount: 2900 })), fake);
-    e = await getEntitlements(t.org.id);
-    expect(e.planKey).toBe("starter");
-    expect(e.features.has("feature.audit_center")).toBe(false);
+    expect((await getEntitlements(t.org.id)).planKey).toBe("truckpilot");
+    expect((await getEntitlements(t.org.id)).features.has("feature.audit_center")).toBe(true);
+    await expect(changePlan(t.ctx, { planKey: "professional", interval: "month" })).rejects.toThrow(/isn't available/);
+    await expect(changePlan(t.ctx, { planKey: "starter", interval: "month" })).rejects.toThrow(/isn't available/);
     await expect(changePlan(t.ctx, { planKey: "managed", interval: "month" })).rejects.toThrow(/isn't available/);
   });
 
@@ -177,8 +171,8 @@ describe("webhooks", () => {
     await cancelSubscription(t.ctx, "Too expensive");
     expect(fake.calls.findLast((c) => c.method === "setCancelAtPeriodEnd")?.args.slice(0, 2)).toEqual([t.stripeSub, true]);
     expect((await db.subscription.findUniqueOrThrow({ where: { id: t.local.id } })).cancelAtPeriodEnd).toBe(true);
-    expect((await getEntitlements(t.org.id)).planKey).toBe("starter"); // still active until period end
-    await processStripeEvent(evt("customer.subscription.deleted", { ...subscriptionObj({ id: t.stripeSub, orgId: t.org.id, subId: t.local.id, priceId: "price_starter_month", amount: 2900, status: "canceled" }), ended_at: Math.floor(Date.now() / 1000) }), fake);
+    expect((await getEntitlements(t.org.id)).planKey).toBe("truckpilot"); // still active until period end
+    await processStripeEvent(evt("customer.subscription.deleted", { ...subscriptionObj({ id: t.stripeSub, orgId: t.org.id, subId: t.local.id, priceId: "price_truck_month", amount: 2900, status: "canceled" }), ended_at: Math.floor(Date.now() / 1000) }), fake);
     expect((await db.subscription.findUniqueOrThrow({ where: { id: t.local.id } })).status).toBe("CANCELED");
     expect((await getEntitlements(t.org.id)).features.size).toBe(0);
     expect(await db.funnelEvent.count({ where: { organizationId: t.org.id, name: "cancellation" } })).toBe(1);
@@ -214,7 +208,7 @@ describe("webhooks", () => {
   it("closes abandoned checkouts and re-syncs from Stripe during reconciliation", async () => {
     const t = await checkoutFor();
     await pay(t);
-    fake.retrieveSubscriptionImpl = (id) => subscriptionObj({ id, orgId: t.org.id, subId: t.local.id, priceId: "price_starter_month", amount: 2900, cancelAtPeriodEnd: true }) as unknown as Stripe.Subscription;
+    fake.retrieveSubscriptionImpl = (id) => subscriptionObj({ id, orgId: t.org.id, subId: t.local.id, priceId: "price_truck_month", amount: 2900, cancelAtPeriodEnd: true }) as unknown as Stripe.Subscription;
     const abandoned = await checkoutFor();
     await db.subscription.update({ where: { id: abandoned.local.id }, data: { createdAt: new Date(Date.now() - 3 * 86_400_000) } });
     const res = await reconcileSubscriptions(fake);

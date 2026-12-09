@@ -34,8 +34,8 @@ const COMMON_FEATURES = {
   vehicles: { icon: "truck", title: "Trucks and trailers", body: "Registration, periodic inspection and insurance dates, maintenance logs and inspection history." },
   tasks: { icon: "clipboard", title: "Task list and calendar", body: "See what's due, assign it, attach evidence and mark it done. Repeating tasks schedule themselves." },
   reports: { icon: "chart", title: "Reports and exports", body: "A printable summary of what's done and what's coming up, and CSV exports of all your records." },
-  dq: { icon: "file", title: "Driver qualification file checklist", body: "Track the records many carriers keep for each driver and see at a glance what's on file. Professional plan and above." },
-  audit: { icon: "clipboard", title: "Audit preparation workspace", body: "A checklist generated from your drivers, vehicles and documents, and a one-click ZIP of your current records with an index. Professional plan and above." },
+  dq: { icon: "file", title: "Driver qualification file checklist", body: "Track the records many carriers keep for each driver and see at a glance what's on file. Included with the subscription. The checklist is still pending professional review." },
+  audit: { icon: "clipboard", title: "Audit preparation workspace", body: "A checklist generated from your drivers, vehicles and documents, and a downloadable package of your current records with an index." },
   academy: { icon: "graduation", title: "Training academy", body: "Short self-paced courses with quizzes. Assign them to drivers and see who has finished." },
   templates: { icon: "file", title: "Printable templates", body: "Forms and logs, such as a driver application and a vehicle maintenance log, to adapt for your company." },
 } as const;
@@ -57,7 +57,7 @@ export const AD_LANDING_PAGES: Record<string, AdLandingPage> = {
       { title: "Add your drivers and trucks", body: "Enter the dates you already know and upload documents from your phone." },
       { title: "Get reminders and stay organized", body: "Your task list and calendar fill in automatically from your records." },
     ],
-    plans: ["starter", "professional"],
+    plans: ["truckpilot"],
     faqs: [
       { q: "Is TruckPilot Pro a government website?", a: "No. TruckPilot Pro is an independent software company. We're not affiliated with FMCSA, USDOT or any government agency, and official filings are made directly with those agencies." },
       { q: "Does TruckPilot Pro tell me I'm compliant?", a: "No. TruckPilot Pro shows how complete your own checklist and records are. That's organizational readiness, not a verified determination of regulatory compliance." },
@@ -78,9 +78,9 @@ export const AD_LANDING_PAGES: Record<string, AdLandingPage> = {
     steps: [
       { title: "A free preliminary assessment", body: "A personalized list of topics to look into, based on your answers. Informational, not legal advice." },
       { title: "A compliance workspace", body: "Drivers, vehicles, documents, tasks and reminders in one account." },
-      { title: "Help using the software", body: "A searchable help center, an AI assistant that answers from it, and email support for account questions." },
+      { title: "Help using the software", body: "A searchable help center and email support for account questions." },
     ],
-    plans: ["starter", "professional"],
+    plans: ["truckpilot"],
     note: "TruckPilot Pro is self-service software. We don't offer done-for-you filing, consulting or managed compliance services, and no specialist will be assigned to your account.",
     faqs: [
       { q: "Will you file paperwork for me?", a: "No. TruckPilot Pro helps you organize and track your own compliance work. Many filings can be made directly with the agency at little or no cost." },
@@ -104,9 +104,9 @@ export const AD_LANDING_PAGES: Record<string, AdLandingPage> = {
       { title: "Add yourself and your truck", body: "Add your license and medical card dates, truck registration and inspection dates." },
       { title: "Upload your documents", body: "Drag files in or take photos. Expiration dates you add become reminders." },
     ],
-    plans: ["starter", "professional"],
+    plans: ["truckpilot"],
     faqs: [
-      { q: "I only have one truck. Is this overkill?", a: "The Starter plan is designed for a single truck and driver. You can add more later if you grow." },
+      { q: "I only have one truck. Is this overkill?", a: "The subscription is built for one truck and two drivers. A larger fleet can join the waitlist." },
       { q: "Can I use it on my phone?", a: "Yes. The app works in your phone's browser, including uploading photos of documents." },
       { q: "What happens to my files if I cancel?", a: "You keep read-only access to view and export your records for the retention period in our privacy policy." },
     ],
@@ -127,7 +127,7 @@ export const AD_LANDING_PAGES: Record<string, AdLandingPage> = {
       { title: "Organize your files", body: "Upload driver files, vehicle records and company documents, each with its own checklist." },
       { title: "Review your report", body: "See what's on file, what's missing and what's coming due." },
     ],
-    plans: ["professional", "starter"],
+    plans: ["truckpilot"],
     note: "TruckPilot Pro organizes records; it doesn't conduct, predict or guarantee the outcome of any audit, and we don't offer audit consulting. For FMCSA's own guidance, see the official New Entrant program page.",
     official: { label: "FMCSA: New Entrant Safety Assurance Program", href: "https://www.fmcsa.dot.gov/safety/new-entrant-safety-assurance-program" },
     faqs: [
@@ -152,10 +152,10 @@ export const AD_LANDING_PAGES: Record<string, AdLandingPage> = {
       { title: "Fill each driver's file", body: "Upload each item where it belongs. The checklist shows what's on file and what's missing." },
       { title: "Stay current", body: "Reminders go out before licenses and medical certificates expire." },
     ],
-    plans: ["professional", "starter"],
+    plans: ["truckpilot"],
     note: "The driver file checklist is an organizational tool covering records many carriers keep. It's pending review by a qualified compliance professional and doesn't state legal requirements for your operation.",
     faqs: [
-      { q: "Which plan includes driver file tracking?", a: "Professional and above. Starter includes driver records, documents and reminders." },
+      { q: "Which plan includes driver file tracking?", a: "The one subscription includes the driver qualification checklist, documents and reminders. The checklist is an organizing tool and is still pending professional review." },
       { q: "Can drivers upload their own documents?", a: "Yes. You can invite drivers with a driver role; they see and upload only their own documents." },
       { q: "Is the data secure?", a: "Files are stored privately with encryption at rest, scanned for malware and downloadable only through short-lived links by people in your account." },
     ],
@@ -176,9 +176,9 @@ export const AD_LANDING_PAGES: Record<string, AdLandingPage> = {
       { title: "Add units and drivers", body: "Enter what you know today; every date becomes a reminder." },
       { title: "Invite your team", body: "Fleet managers and drivers get access limited to their role." },
     ],
-    plans: ["professional", "starter"],
+    plans: ["truckpilot"],
     faqs: [
-      { q: "How is pricing calculated?", a: "Each plan has a monthly price that includes a set number of vehicles, with a listed price for each additional vehicle or driver. See the pricing page for current amounts." },
+      { q: "How is pricing calculated?", a: "There is one monthly subscription. It includes one truck and two drivers. A larger fleet can join the waitlist. See the pricing page for the current amount." },
       { q: "What can each team member see?", a: "Owners see everything, including billing. Fleet managers work with drivers, vehicles, documents and tasks but have no billing access. Drivers only see their own documents and tasks." },
       { q: "Can I export my data?", a: "Yes, anytime, as CSV files from the Reports page." },
     ],
@@ -199,7 +199,7 @@ export const AD_LANDING_PAGES: Record<string, AdLandingPage> = {
       { title: "Drivers", body: "License and medical certificate dates, driver qualification records and, for CDL drivers, drug and alcohol program items." },
       { title: "Vehicles and taxes", body: "Registration, periodic inspections and maintenance records, and where they apply, IFTA, IRP, UCR and heavy vehicle use tax." },
     ],
-    plans: ["starter", "professional"],
+    plans: ["truckpilot"],
     note: "This is general information, not legal advice. Which items apply to you depends on your specific operation; when we don't have enough information, we say so rather than guess.",
     official: { label: "FMCSA: Registration and compliance resources", href: "https://www.fmcsa.dot.gov/registration" },
     faqs: [

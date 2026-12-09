@@ -100,7 +100,7 @@ export default async function AdLandingPage({ params }: PageProps<"/lp/[slug]">)
             })}
           </div>
         )}
-        <p className="mt-6 text-center text-sm"><Link href="/pricing" className="text-accent underline">Compare all plans and billing terms</Link></p>
+        <p className="mt-6 text-center text-sm"><Link href="/pricing" className="text-accent underline">See pricing and billing terms</Link></p>
       </Section>
 
       <Section muted>

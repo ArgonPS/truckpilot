@@ -4,10 +4,10 @@ import AxeBuilder from "@axe-core/playwright";
 test.describe("marketing site", () => {
   test("homepage presents value proposition, independence notice and DB-driven pricing", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: "Self-service trucking compliance software." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /Manage your trucking compliance for just/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /Get My Free Compliance Assessment/ }).first()).toBeVisible();
     await expect(page.getByTestId("independence-notice")).toContainText("not affiliated with");
-    await expect(page.getByTestId("plan-starter")).toContainText("$29");
+    await expect(page.getByTestId("plan-truckpilot")).toContainText("$29");
     await expect(page.getByTestId("plan-managed")).toHaveCount(0);
   });
 

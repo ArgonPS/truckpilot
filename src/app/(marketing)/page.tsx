@@ -9,8 +9,8 @@ import { DotLookupForm } from "@/components/marketing/dot-lookup-form";
 import { DashboardPreview } from "@/components/marketing/dashboard-preview";
 import { PricingTable } from "@/components/marketing/pricing-table";
 import { FaqList } from "@/components/marketing/faq-list";
+import { formatCents } from "@/lib/format";
 import { listPublishedFaqs, listVisiblePlans } from "@/server/modules/catalog";
-import { brand } from "@/config/brand";
 
 export const dynamic = "force-dynamic";
 
@@ -27,14 +27,14 @@ export default async function HomePage() {
             <p className="inline-flex items-center gap-2 rounded-full border bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
               <ShieldIcon className="size-3.5 text-accent" aria-hidden /> Independent compliance software for U.S. carriers
             </p>
-            <h1 className="mt-5 text-4xl font-bold tracking-tight text-primary sm:text-6xl">{brand.tagline}</h1>
-            <p className="mt-5 max-w-xl text-lg text-muted-foreground sm:text-xl">{brand.description}</p>
+            <h1 className="mt-5 text-4xl font-bold tracking-tight text-primary sm:text-6xl">Manage your trucking compliance for just {plans[0] ? `${(plans[0].monthlyPriceCents / 100).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })}/month` : "$29/month"}.</h1>
+            <p className="mt-5 max-w-xl text-lg text-muted-foreground sm:text-xl">Organize your drivers, vehicles, documents, inspections and compliance deadlines in one simple platform.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button size="lg" variant="accent" asChild>
-                <Link href="/assessment">Get My Free Compliance Assessment <ArrowRightIcon /></Link>
+                <Link href={plans[0] ? `/register?plan=${plans[0].key}` : "/pricing"}>Get started — {plans[0] ? `${formatCents(plans[0].monthlyPriceCents)}/month` : "$29/month"} <ArrowRightIcon /></Link>
               </Button>
               <Button size="lg" variant="outline" asChild>
-                <Link href="/pricing">View Plans</Link>
+                <Link href="/assessment">Get your free compliance assessment</Link>
               </Button>
             </div>
             <div className="mt-10 max-w-xl">
@@ -78,7 +78,7 @@ export default async function HomePage() {
             { icon: BellIcon, title: "Automated reminders", body: "Email reminders on a configurable schedule, starting up to 90 days out." },
             { icon: ShieldCheckIcon, title: "Audit preparation", body: "A checklist built from your own records and a downloadable, organized document package." },
             { icon: GraduationCapIcon, title: "Training Academy", body: "Self-paced courses with quizzes, progress tracking and completion records for your team." },
-            { icon: LayersIcon, title: "Templates and help center", body: "Printable forms and logs, searchable how-to articles and an AI assistant that answers from them." },
+            { icon: LayersIcon, title: "Templates and help center", body: "Printable forms and logs, searchable how-to articles, and email support." },
           ]}
         />
       </Section>
@@ -104,7 +104,7 @@ export default async function HomePage() {
 
       {/* 7. Pricing */}
       <Section muted id="pricing">
-        <SectionHeading eyebrow="Pricing" title="Simple monthly plans" intro="Cancel anytime from your billing page. Prices in USD; taxes may apply." />
+        <SectionHeading eyebrow="Pricing" title="One subscription" intro="One monthly price. No feature tiers. Cancel anytime from your billing page. Prices in USD; taxes may apply." />
         <PricingTable plans={plans} />
       </Section>
 
@@ -114,8 +114,8 @@ export default async function HomePage() {
         <div className="mt-10 grid gap-6 md:grid-cols-3">
           {[
             ["Automatic tasks and reminders", "Add a driver or a truck and the related deadlines appear on your list, with emails before they're due."],
-            ["Faster document filing", "Upload a scan and, if you turn it on, AI suggests the document type and expiration date for you to confirm."],
-            ["Answers when you need them", "Search the help center or ask the assistant. If it can't answer from our reviewed articles, it says so and helps you open a ticket."],
+            ["Driver qualification files", "Each driver has a checklist with an upload on every missing record. The checklist is an organizing tool and is still pending professional review."],
+            ["Help when you need it", "Search the help center or open a ticket. A person answers email. There is no separate priority tier."],
           ].map(([t, b]) => (
             <div key={t} className="rounded-xl border bg-card p-6"><h3 className="font-semibold text-primary">{t}</h3><p className="mt-2 text-sm text-muted-foreground">{b}</p></div>
           ))}

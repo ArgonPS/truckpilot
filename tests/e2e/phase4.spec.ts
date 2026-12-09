@@ -4,9 +4,9 @@ import { login } from "./helpers";
 test.describe("self-service marketing", () => {
   test("pricing lists only catalogue features and no managed plan", async ({ page }) => {
     await page.goto("/pricing");
-    await expect(page.getByTestId("plan-professional")).toContainText("Audit preparation workspace");
-    await expect(page.getByTestId("plan-starter")).toContainText("Training academy");
-    await expect(page.getByTestId("plan-starter")).not.toContainText("Audit preparation workspace");
+    await expect(page.getByTestId("plan-truckpilot")).toContainText("Audit preparation workspace");
+    await expect(page.getByTestId("plan-truckpilot")).toContainText("Training academy");
+    await expect(page.getByTestId("plan-starter")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(/specialist|managed compliance/i);
   });
 

@@ -197,9 +197,45 @@ export const SETTINGS = {
     }),
     default: { purgeLapsedAccounts: true, deletionGraceDays: 30, deletedDocumentDays: 30, noticeDaysBefore: [30, 7] },
   },
+  "operations.schedule": {
+    label: "Monitoring and report schedule",
+    description: "How often public carrier records are checked, and whether the monthly summary and Monday digest are sent. A failed or empty public feed is reported as unavailable. It is never treated as a violation.",
+    schema: z.object({
+      monitorIntervalHours: z.number().int().min(6).max(168),
+      monthlyReportEnabled: z.boolean(),
+      weeklyDigestEnabled: z.boolean(),
+      safetyImportEnabled: z.boolean(),
+    }),
+    default: { monitorIntervalHours: 24, monthlyReportEnabled: true, weeklyDigestEnabled: true, safetyImportEnabled: true },
+  },
+  "clearinghouse.deadlines": {
+    label: "Clearinghouse deadline calculation",
+    description: "Off until a qualified reviewer confirms the deadline rule. While off, query records are stored and no next-query date is calculated.",
+    schema: z.object({ validated: z.boolean() }),
+    default: { validated: false },
+  },
+  "integrations.testing_consortium": {
+    label: "Drug and alcohol testing consortium",
+    description: "Stays off until a written agreement with a qualified consortium is in place. The product does not pretend a pool exists.",
+    schema: z.object({
+      enabled: z.boolean(),
+      providerName: z.string().max(120),
+      notes: z.string().max(2000),
+    }),
+    default: { enabled: false, providerName: "", notes: "" },
+  },
+  "integrations.filing": {
+    label: "Government filing assistance",
+    description: "Stays off. A future per-filing fee would be separate from the subscription and from any government fee, and only after explicit approval.",
+    schema: z.object({
+      enabled: z.boolean(),
+      notes: z.string().max(2000),
+    }),
+    default: { enabled: false, notes: "" },
+  },
   "support.assistant": {
     label: "Help assistant",
-    description: "AI help assistant that answers only from published product articles and verified regulatory articles. Needs AI_PROVIDER configured.",
+    description: "Off for customers. Neither plan includes it, and no AI provider is configured.",
     schema: z.object({
       enabled: z.boolean(),
       dailyLimitPerOrg: z.number().int().min(0).max(1000),

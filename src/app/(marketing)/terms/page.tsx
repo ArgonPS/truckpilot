@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Terms of service", alternates: { can
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of service" updated="December 8, 2026">
+    <LegalPage title="Terms of service" updated="December 9, 2026">
       <p>These terms govern your use of {brand.name}, operated by {brand.legalName} (&quot;we&quot;, &quot;us&quot;). By creating an account or starting a subscription you agree to these terms.</p>
       <h2>1. Independent private service</h2>
       <p>{brand.independenceNotice}</p>
@@ -19,7 +19,7 @@ export default function TermsPage() {
       <h2>5. Subscriptions and billing</h2>
       <ul><li>Subscriptions renew automatically at the end of each billing period until cancelled.</li><li>You can cancel at any time from your billing page; cancellation takes effect at the end of the current period.</li><li>Prices, included features and add-on charges are shown before purchase. See our Refund &amp; Cancellation Policy.</li><li>Paid features are activated only after your payment is confirmed. If a renewal payment fails, you keep full access for a short grace period (see our Privacy Policy); after that your account becomes read-only until payment succeeds. Read-only accounts can still view and export their records.</li><li>After cancellation your records remain available read-only for the retention period described in our Privacy Policy.</li></ul>
       <h2>6. Self-service software and automated features</h2>
-      <p>{brand.name} is self-service software. We do not file with government agencies, review your documents individually, or provide consulting. Automated features, including document suggestions, audit preparation packages and the help assistant, organize your information and may be wrong or incomplete; review their output before relying on it. Document suggestions are only saved when you confirm them. Course completion records are issued by us and are not government certifications.</p>
+      <p>{brand.name} is self-service software. We do not file with government agencies, review your documents individually, or provide consulting. Checklists, reminders and audit preparation packages organize the records you enter and may be incomplete; review them before relying on them. You enter document types and expiration dates yourself. Course completion records are issued by us and are not government certifications.</p>
       <h2>7. Third-party partners</h2>
       <p>Partner offers are provided by third parties under their own terms. We may receive compensation for referrals. We do not share your information with partners without your authorization.</p>
       <h2>8. Your content</h2>

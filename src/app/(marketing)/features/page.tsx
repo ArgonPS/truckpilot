@@ -33,7 +33,7 @@ export default function FeaturesPage() {
             { icon: GraduationCapIcon, title: "Training Academy", body: "Self-paced courses with quizzes, team assignments, progress tracking and completion records." },
             { icon: LayersIcon, title: "Document templates", body: "Printable forms and logs, such as a driver application and a maintenance log, to adapt for your company." },
             { icon: HandshakeIcon, title: "Partner offers", body: "Insurance, factoring, fuel card, ELD and drug-testing providers, with clear disclosures. We never share your data." },
-            { icon: LifeBuoyIcon, title: "Help center and support", body: "Searchable articles, an AI assistant that answers from them, and ticketed email support." },
+            { icon: LifeBuoyIcon, title: "Help center and support", body: "Searchable articles and ticketed email support." },
             { icon: ClipboardCheckIcon, title: "Team roles", body: "Owners, fleet managers and drivers each see what they need, and nothing they shouldn't." },
           ]}
         />

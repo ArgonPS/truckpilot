@@ -25,6 +25,7 @@ export function planFeatureList(plan: PlanForList): string[] {
   if (plan.maxVehicles !== null) caps.push(n(plan.maxVehicles, "vehicle"));
   if (plan.maxDrivers !== null) caps.push(n(plan.maxDrivers, "driver"));
   if (caps.length) fleet.push(`Up to ${caps.join(" and ")}`);
+  if (!extras.length && caps.length) fleet.push("Larger fleets can join the waitlist. Extra trucks and drivers are not billed.");
   return [...fleet, ...advertisedFeatures(plan.entitlements.filter((e) => e.enabled).map((e) => e.key)).map((f) => f.label)];
 }
 

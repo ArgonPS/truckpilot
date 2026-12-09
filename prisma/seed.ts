@@ -42,25 +42,36 @@ async function seedRbac() {
 }
 
 async function seedPlans() {
-  // Self-service tiers. Prices, limits and features are defaults only: they are edited in Admin → Plans.
-  // featureBullets is legacy; pricing pages generate the list from entitlements (src/config/features.ts).
-  const starter = ["feature.dashboard", "feature.checklist", "feature.reminders", "feature.fleet", "feature.documents", "feature.academy", "feature.templates", "feature.public_record", "feature.ai_support", "support.email"];
+  // One public subscription. Prices and limits are defaults: Admin → Plans can change them.
+  // Starter and Professional stay in the database so existing subscriptions keep their agreements.
+  const shared = FEATURE_CATALOG.map((f) => f.key).filter((k) => k !== "support.priority");
   const plans = [
     {
-      key: "starter", name: "Starter", tagline: "For owner-operators getting organized", monthlyPriceCents: 2900, annualPriceCents: 29000, sortOrder: 1,
-      extraVehicleCents: 900, extraDriverCents: 500, isPurchasable: true, highlight: false,
-      entitlements: starter,
+      key: "truckpilot", name: "TruckPilot Pro", tagline: "One subscription for the whole platform", monthlyPriceCents: 2900, annualPriceCents: null as number | null, sortOrder: 0,
+      includedVehicles: 1, includedDrivers: 2, extraVehicleCents: 0, extraDriverCents: 0, maxVehicles: 1, maxDrivers: 2,
+      isPurchasable: true, isVisible: true, highlight: true,
+      entitlements: shared,
     },
     {
-      key: "professional", name: "Professional", tagline: "For growing fleets that want audit-ready records", monthlyPriceCents: 7900, annualPriceCents: 79000, sortOrder: 2,
-      extraVehicleCents: 900, extraDriverCents: 500, isPurchasable: true, highlight: true,
-      entitlements: [...starter, "feature.dq_files", "feature.audit_center", "feature.ai_documents", "support.priority"],
+      key: "starter", name: "Starter", tagline: "Kept for existing subscriptions", monthlyPriceCents: 2900, annualPriceCents: 29000, sortOrder: 1,
+      includedVehicles: 1, includedDrivers: 1, extraVehicleCents: 900, extraDriverCents: 500, maxVehicles: null as number | null, maxDrivers: null as number | null,
+      isPurchasable: false, isVisible: false, highlight: false,
+      entitlements: shared,
+    },
+    {
+      key: "professional", name: "Professional", tagline: "Kept for existing subscriptions", monthlyPriceCents: 7900, annualPriceCents: 79000, sortOrder: 2,
+      includedVehicles: 1, includedDrivers: 1, extraVehicleCents: 900, extraDriverCents: 500, maxVehicles: null, maxDrivers: null,
+      isPurchasable: false, isVisible: false, highlight: false,
+      entitlements: [...shared, "support.priority"],
     },
   ];
   const catalog = new Set(FEATURE_CATALOG.map((f) => f.key));
   for (const { entitlements, ...p } of plans) {
-    const plan = await db.subscriptionPlan.upsert({ where: { key: p.key }, update: { featureBullets: [] }, create: { ...p, includedVehicles: 1, includedDrivers: 1 } });
-    // Drop keys for features that were advertised earlier but never built (e.g. "DOT monitoring").
+    const plan = await db.subscriptionPlan.upsert({
+      where: { key: p.key },
+      update: { isPurchasable: p.isPurchasable, isVisible: p.isVisible, highlight: p.highlight, featureBullets: [] },
+      create: { ...p, featureBullets: [] },
+    });
     await db.planEntitlement.deleteMany({ where: { planId: plan.id, key: { startsWith: "feature.", notIn: [...catalog] } } });
     for (const key of entitlements) {
       await db.planEntitlement.upsert({ where: { planId_key: { planId: plan.id, key } }, update: {}, create: { planId: plan.id, key } });
@@ -185,6 +196,32 @@ async function seedAcademy() {
       await db.lesson.createMany({ data: m.lessons.map((l, li) => ({ moduleId: mod.id, title: l.title, body: l.body, sortOrder: li })) });
       if (m.quiz) await db.quiz.create({ data: { moduleId: mod.id, title: m.quiz.title, passingScore: m.quiz.passingScore, questions: m.quiz.questions } });
     }
+  }
+  const suspicion = await db.course.upsert({
+    where: { slug: "reasonable-suspicion-supervisor" },
+    update: {},
+    create: {
+      slug: "reasonable-suspicion-supervisor",
+      title: "Reasonable-suspicion supervisor training (draft)",
+      summary: "Draft lessons for supervisors. This course is not qualifying regulatory training until a qualified reviewer publishes it.",
+      categoryNumber: 382, status: "DRAFT", level: "supervisor", estimatedMinutes: 60, audience: "supervisors",
+      sources: ["49 CFR 382.603 (candidate citation; not activated)"],
+    },
+  });
+  if ((await db.courseModule.count({ where: { courseId: suspicion.id } })) === 0) {
+    const mod = await db.courseModule.create({ data: { courseId: suspicion.id, title: "Draft module", sortOrder: 0 } });
+    await db.lesson.create({
+      data: {
+        moduleId: mod.id, title: "This course is not yet qualifying training", sortOrder: 0,
+        body: "This draft explains how a supervisor training record will be tracked: lessons, time, a quiz, and a completion record. It does not meet a mandatory training requirement, and it is not accredited. It stays unpublished to customers until a qualified reviewer checks the content, the duration, and the completion rule.",
+      },
+    });
+    await db.quiz.create({
+      data: {
+        moduleId: mod.id, title: "Draft check", passingScore: 100,
+        questions: [{ id: "q1", prompt: "Is this draft qualifying regulatory training?", options: ["No, not until a reviewer publishes it", "Yes"], correctIndex: 0, explanation: "The course stays a draft until a qualified reviewer publishes it." }],
+      },
+    });
   }
 }
 

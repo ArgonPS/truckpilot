@@ -10,6 +10,7 @@ export const adminNavigation: { href: string; label: string; permission: Platfor
   { href: "/admin/providers", label: "Carrier data", permission: "admin:analytics:read", available: true },
   { href: "/admin/email-templates", label: "Email templates", permission: "admin:content:manage", available: true },
   { href: "/admin/settings", label: "Settings", permission: "admin:settings:manage", available: true },
+  { href: "/admin/operations", label: "Operations", permission: "admin:settings:manage", available: true },
   { href: "/admin/audit-log", label: "Audit log", permission: "admin:audit:read", available: true },
   { href: "/admin/support", label: "Support", permission: "admin:support:manage", available: true },
   { href: "/admin/academy", label: "Academy", permission: "admin:content:manage", available: true },

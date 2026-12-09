@@ -159,7 +159,7 @@ export default async function OverviewPage() {
             <CardContent className="grid gap-1 text-sm">
               {o.trainingDue > 0 && <Link href="/app/academy" className="font-medium text-primary hover:underline">{o.trainingDue} assigned course{o.trainingDue === 1 ? "" : "s"} to finish</Link>}
               <Link href="/app/academy" className="hover:underline">Training academy</Link>
-              <Link href="/app/help" className="hover:underline">Help center and assistant</Link>
+              <Link href="/app/help" className="hover:underline">Help center</Link>
             </CardContent>
           </Card>
         </div>

@@ -21,7 +21,7 @@ export function CheckoutPlanCard({ planKey, name, tagline, features, interval, p
       <h3 className="font-semibold text-primary">{name}</h3>
       {tagline && <p className="text-xs text-muted-foreground">{tagline}</p>}
       <p className="mt-3 text-2xl font-bold text-primary">{priceLabel}</p>
-      <ul className="mt-3 flex-1 list-disc space-y-1 pl-5 text-sm">{features.slice(0, 6).map((f) => <li key={f}>{f}</li>)}</ul>
+      <ul className="mt-3 flex-1 list-disc space-y-1 pl-5 text-sm">{features.map((f) => <li key={f}>{f}</li>)}</ul>
       <input type="hidden" name="planKey" value={planKey} />
       <input type="hidden" name="interval" value={interval} />
       {disabledReason ? (

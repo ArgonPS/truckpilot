@@ -66,18 +66,18 @@ test.describe("staff console", () => {
   test("super admin edits a plan price; pricing page reflects it; change is audited", async ({ page }) => {
     await login(page, "admin@example.com");
     await page.goto("/admin/plans");
-    const form = page.getByRole("form", { name: "Edit Starter plan" });
+    const form = page.getByRole("form", { name: "Edit TruckPilot Pro plan" });
     await form.getByLabel("Monthly price ($)").fill("31.00");
-    await form.getByRole("button", { name: "Save Starter" }).click();
+    await form.getByRole("button", { name: "Save TruckPilot Pro" }).click();
     await expect(page.getByText(/Plan saved/)).toBeVisible();
     await page.goto("/pricing");
-    await expect(page.getByTestId("plan-starter")).toContainText("$31");
+    await expect(page.getByTestId("plan-truckpilot")).toContainText("$31");
     await page.goto("/admin/audit-log?action=admin.plan");
     await expect(page.getByRole("cell", { name: "admin.plan.update" }).first()).toBeVisible();
     // Revert
     await page.goto("/admin/plans");
     await form.getByLabel("Monthly price ($)").fill("29.00");
-    await form.getByRole("button", { name: "Save Starter" }).click();
+    await form.getByRole("button", { name: "Save TruckPilot Pro" }).click();
     await expect(page.getByText(/Plan saved/)).toBeVisible();
   });
 

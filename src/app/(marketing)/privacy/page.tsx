@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Privacy policy", alternates: { canon
 export default async function PrivacyPage() {
   const [access, retention] = await Promise.all([getSetting("billing.access"), getSetting("retention.policy")]);
   return (
-    <LegalPage title="Privacy policy" updated="December 8, 2026">
+    <LegalPage title="Privacy policy" updated="December 9, 2026">
       <p>This policy explains how {brand.legalName} collects, uses and protects information when you use {brand.name}.</p>
       <h2>Information we collect</h2>
       <ul>
@@ -24,11 +24,8 @@ export default async function PrivacyPage() {
       <p>We do not ask for Social Security numbers or unnecessary medical information.</p>
       <h2>How we use information</h2>
       <ul><li>To provide and secure the service, send reminders and support you.</li><li>To process payments and keep required financial records.</li><li>To measure and improve our marketing, using only non-sensitive information.</li></ul>
-      <h2>Automated processing and AI</h2>
-      <ul>
-        <li><strong>Document suggestions</strong> are off until an account owner turns them on. When on, files that pass our malware scan are sent to our AI provider, Anthropic, to suggest a category, title and expiration date. Suggestions are saved only when someone on your team confirms them. Under its commercial terms, Anthropic does not use this data to train its models.</li>
-        <li><strong>The help assistant</strong> sends your question and matching help articles to Anthropic to write an answer. Don&apos;t include personal information in questions. We keep questions and answers to improve the help center.</li>
-      </ul>
+      <h2>Documents and support</h2>
+      <p>Files you upload stay in our storage after a malware scan. We do not send your documents, driver records, or support messages to an AI provider. You choose the document type and expiration date.</p>
       <h2>Sharing</h2>
       <p>We share information with service providers that help us operate (hosting, email, payments) under contract. We never send driver information, documents, compliance findings or financial details to advertising platforms. We do not share your information with partners without your authorization. When you follow a partner link we record the click with an anonymous reference so the partner can tell us a referral happened.</p>
       <h2>Security</h2>

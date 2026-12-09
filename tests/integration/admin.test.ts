@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { db } from "@/server/db/client";
 import { getAdminOverview, setCustomerSuspended, updatePlan } from "@/server/modules/admin";
+import { FEATURE_BY_KEY } from "@/config/features";
 import { makeOrgWithOwner, makeStaff } from "./helpers";
 
 async function starter() {
   const { entitlements, ...plan } = await db.subscriptionPlan.findUniqueOrThrow({ where: { key: "starter" }, include: { entitlements: true } });
-  return { ...plan, features: entitlements.filter((e) => e.key.startsWith("feature.") || e.key.startsWith("support.")).map((e) => e.key) };
+  return { ...plan, features: entitlements.map((e) => e.key).filter((k) => FEATURE_BY_KEY.has(k)) };
 }
 
 describe("administrative permissions and auditing", () => {

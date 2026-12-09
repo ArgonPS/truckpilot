@@ -26,7 +26,7 @@ describe("assessment funnel", () => {
     const viewer = await getAssessmentForViewer(a.id, { sessionKey: key });
     expect(viewer?.result.publicRecord.found).toBe(true);
     expect(viewer?.result.publicRecord.isTestData).toBe(true);
-    expect(viewer?.result.suggestedPlan?.key).toBe("professional");
+    expect(viewer?.result.suggestedPlan?.key).toBe("truckpilot");
     // Idempotent: completing again returns the same assessment.
     expect((await completeAssessment(key)).id).toBe(a.id);
     const r = await db.onboardingResponse.findFirstOrThrow({ where: { sessionKey: key } });

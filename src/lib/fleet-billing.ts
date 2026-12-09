@@ -34,7 +34,6 @@ export function billableExtras(plan: FleetPlan, count: number) {
 }
 
 export function fleetLimitMessage(kind: "drivers" | "vehicles", d: Extract<FleetDecision, { allowed: false }>) {
-  return d.reason === "max"
-    ? `Your plan allows up to ${d.limit} active ${kind}. Upgrade your plan on the Billing page to add more.`
-    : `Your plan includes ${d.limit} active ${kind}. Upgrade your plan on the Billing page, or archive ${kind} you no longer use.`;
+  const noun = kind === "drivers" ? "drivers" : "trucks";
+  return `This subscription includes ${d.limit} active ${noun}. Archive ${noun} you no longer use, or join the larger-fleet waitlist. We will not charge for a bigger fleet until that pricing is set.`;
 }

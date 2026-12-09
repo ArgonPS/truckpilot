@@ -20,17 +20,19 @@ export default async function DataSettingsPage() {
   const hasAiFeature = (await getEntitlements(ctx.organizationId)).features.has("feature.ai_documents");
   return (
     <div className="grid gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">Document suggestions {s.aiDocumentAssist ? <Badge variant="success">On</Badge> : <Badge variant="outline">Off</Badge>}</CardTitle>
-          <CardDescription>When on, new uploads that pass the malware scan are sent to our AI provider (Anthropic) to suggest a category, title and expiration date. Suggestions are never saved until someone on your team reviews and confirms them. Files over 10 MB and HEIC photos are skipped. Anthropic does not use this data to train models under its commercial terms.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!aiEnabled() ? <p className="text-sm text-muted-foreground">Document suggestions are not available yet.</p>
-            : canAi && hasAiFeature ? <AiToggle enabled={s.aiDocumentAssist} />
-            : <p className="text-sm text-muted-foreground">An owner on a plan that includes document suggestions can turn this on.</p>}
-        </CardContent>
-      </Card>
+      {hasAiFeature && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">Document suggestions {s.aiDocumentAssist ? <Badge variant="success">On</Badge> : <Badge variant="outline">Off</Badge>}</CardTitle>
+            <CardDescription>This plan can send new uploads that pass the malware scan to an AI provider for a suggested category, title and expiration date. Nothing is saved until someone on your team confirms it.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {!aiEnabled() ? <p className="text-sm text-muted-foreground">Document suggestions are not available yet.</p>
+              : canAi ? <AiToggle enabled={s.aiDocumentAssist} />
+              : <p className="text-sm text-muted-foreground">An owner can turn this on.</p>}
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

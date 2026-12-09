@@ -148,7 +148,16 @@ export function buildAssessmentResult(input: BuildInput, now = new Date()): Asse
   const pro = buyable.find((p) => p.key === "professional");
   const starter = buyable.find((p) => p.key === "starter");
   let suggestedPlan: AssessmentResult["suggestedPlan"] = null;
-  if (wantsPro && pro) suggestedPlan = { key: pro.key, name: pro.name, reason: "Fits fleets with more than one truck or driver, or CDL drivers, with driver and vehicle tracking." };
+  if (buyable.length === 1) {
+    const only = buyable[0]!;
+    const larger = a.powerUnits > 1 || a.drivers > 2;
+    suggestedPlan = {
+      key: only.key, name: only.name,
+      reason: larger
+        ? "The subscription includes one truck and two drivers. A larger fleet can join the waitlist. Nothing extra is charged until that pricing is set."
+        : "One monthly subscription for the software that is available today.",
+    };
+  } else if (wantsPro && pro) suggestedPlan = { key: pro.key, name: pro.name, reason: "Fits fleets with more than one truck or driver, or CDL drivers, with driver and vehicle tracking." };
   else if (starter) suggestedPlan = { key: starter.key, name: starter.name, reason: "Fits a single-truck owner-operator getting organized." };
   else if (buyable[0]) suggestedPlan = { key: buyable[0].key, name: buyable[0].name, reason: "Available plan." };
 

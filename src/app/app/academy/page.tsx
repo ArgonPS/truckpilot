@@ -28,6 +28,7 @@ export default async function AcademyPage() {
     <>
       <PageHeader title="Training Academy" description="Self-paced courses with short quizzes. Completion records are issued by TruckPilot Pro and are not a government certification."
         actions={canTeam && <Button variant="outline" asChild><Link href="/app/academy/team"><UsersIcon /> Team progress</Link></Button>} />
+      <p className="mb-4 rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">Reasonable-suspicion supervisor training is drafted for reviewers. It is not published here, and it is not mandatory training, until a qualified reviewer approves the content, the duration and the completion rule.</p>
       {courses.length === 0 ? (
         <EmptyState icon={GraduationCapIcon} title="No courses published yet" description="Courses appear here as they are published." />
       ) : (

@@ -41,7 +41,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/app/do
 
   return (
     <>
-      <PageHeader title="Documents" description="Your private document vault. Files are encrypted at rest, scanned for malware and only downloadable through short-lived links." />
+      <PageHeader title="Documents" description="Your private document vault. Files are encrypted at rest, scanned for malware and only downloadable through short-lived links." actions={<Button variant="outline" asChild><Link href="/app/documents/inbox">Unfiled inbox</Link></Button>} />
       {str("deleted") && <p role="status" className="mb-4 rounded-lg border bg-card p-3 text-sm">Document deleted.</p>}
       {canUpload && (
         <Card className="mb-4">

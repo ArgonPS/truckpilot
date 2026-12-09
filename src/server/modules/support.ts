@@ -6,6 +6,7 @@ import { writeAuditLog } from "@/server/audit/log";
 import { assertPermission, assertStaffPermission, type StaffContext, type TenantContext } from "@/server/auth/session";
 import { NotFoundError } from "@/server/modules/scope";
 import { sendTemplatedEmail } from "@/server/notifications/email";
+import { getEntitlements } from "@/server/modules/billing";
 import { brand } from "@/config/brand";
 import { logger } from "@/lib/logger";
 
@@ -47,8 +48,9 @@ export async function getTicket(ctx: TenantContext, id: string) {
 export async function createTicket(ctx: TenantContext, input: z.input<typeof ticketSchema>) {
   assertPermission(ctx, "support:use");
   const v = ticketSchema.parse(input);
+  const priority = (await getEntitlements(ctx.organizationId)).features.has("support.priority") ? "HIGH" : "NORMAL";
   const ticket = await db.$transaction(async (tx) => {
-    const t = await tx.supportTicket.create({ data: { organizationId: ctx.organizationId, subject: v.subject, category: v.category, createdById: ctx.userId, status: "OPEN" } });
+    const t = await tx.supportTicket.create({ data: { organizationId: ctx.organizationId, subject: v.subject, category: v.category, createdById: ctx.userId, status: "OPEN", priority } });
     await tx.supportMessage.create({ data: { organizationId: ctx.organizationId, ticketId: t.id, authorId: ctx.userId, body: v.body } });
     await writeAuditLog({ actorId: ctx.userId, organizationId: ctx.organizationId, action: "support.ticket.create", targetType: "support_ticket", targetId: t.id }, tx);
     return t;

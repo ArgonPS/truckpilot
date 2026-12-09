@@ -23,7 +23,7 @@ export default async function AdminArticlePage({ params }: PageProps<"/admin/kno
           <Card>
             <CardHeader>
               <CardTitle>Verification</CardTitle>
-              <CardDescription>{a.verifiedAt ? `Verified by ${a.verifiedByName} on ${formatDate(a.verifiedAt)}.` : "Not verified. Customers and the help assistant can't see this article until a qualified reviewer checks it against its sources."}</CardDescription>
+              <CardDescription>{a.verifiedAt ? `Verified by ${a.verifiedByName} on ${formatDate(a.verifiedAt)}.` : "Not verified. Customers can't see this article until a qualified reviewer checks it against its sources."}</CardDescription>
             </CardHeader>
             <CardContent><VerifyArticleForm id={a.id} /></CardContent>
           </Card>

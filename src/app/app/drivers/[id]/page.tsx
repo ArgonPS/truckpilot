@@ -61,12 +61,14 @@ export default async function DriverPage({ params, searchParams }: PageProps<"/a
           <Card id="dq-file">
             <CardHeader>
               <CardTitle>Driver qualification file</CardTitle>
-              <CardDescription>{hasDq ? `${onFile} of ${dq.length} items on file. This checklist organizes the records many carriers keep for each driver; it is pending professional review and isn't a statement of legal requirements.` : "Driver file tracking is included in the Professional plan and above."}</CardDescription>
+              <CardDescription>{hasDq ? `${onFile} of ${dq.length} items on file. This checklist organizes the records many carriers keep for each driver; it is pending professional review and isn't a statement of legal requirements.` : "Driver file tracking is not on this subscription."}</CardDescription>
             </CardHeader>
             <CardContent>
               {!hasDq ? (
-                ctx.permissions.has("billing:manage") && <Link href="/app/billing" className="text-sm text-accent underline">Compare plans</Link>
+                ctx.permissions.has("billing:manage") && <Link href="/app/billing" className="text-sm text-accent underline">Subscription</Link>
               ) : (
+                <>
+                <p className="mb-3 text-sm"><Link href={`/app/drivers/${driver.id}/package`} className="text-accent underline">Download the documents on file</Link>. The package is an export of what you stored, not a statement that it meets 49 CFR 391.</p>
                 <ul className="divide-y" data-testid="dq-checklist">
                   {dq.map((item) => {
                     const s = DQ_STATE[item.state];
@@ -90,6 +92,7 @@ export default async function DriverPage({ params, searchParams }: PageProps<"/a
                     );
                   })}
                 </ul>
+                </>
               )}
             </CardContent>
           </Card>
